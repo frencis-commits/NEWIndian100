@@ -1,0 +1,2358 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>南亞地理大挑戰：100格探險之旅</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        saffron: '#FF7722',
+                        indigoblue: '#0B3C5D',
+                        monsoon: '#0D9488',
+                        spice: '#D97706',
+                        crimson: '#BE123C',
+                        marigold: '#F59E0B',
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 2s infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'dice-spin': 'spin 0.4s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #fffbeb 0%, #f0fdfa 50%, #eff6ff 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 10x10 棋盤格子樣式 */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(0, 1fr));
+            gap: 4px;
+        }
+        @media (min-width: 768px) {
+            .board-grid {
+                gap: 6px;
+            }
+        }
+
+        .board-cell {
+            aspect-ratio: 1 / 1;
+            position: relative;
+            transition: all 0.2s ease;
+            border-radius: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 3px;
+            font-size: 0.65rem;
+            overflow: visible;
+        }
+        @media (min-width: 768px) {
+            .board-cell {
+                padding: 5px;
+                font-size: 0.72rem;
+                border-radius: 0.65rem;
+            }
+        }
+        .board-cell:hover {
+            transform: scale(1.06);
+            z-index: 20;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 棋子動畫 */
+        .player-token {
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+            border: 2px solid white;
+        }
+
+        /* 骰子視覺效果 */
+        .dice-box {
+            perspective: 600px;
+        }
+        .dice-face {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.12), 0 6px 12px rgba(0,0,0,0.15);
+        }
+        @keyframes diceTumble {
+            0% { transform: rotateX(0deg) rotateY(0deg) scale(1); }
+            25% { transform: rotateX(180deg) rotateY(90deg) scale(1.18); }
+            50% { transform: rotateX(360deg) rotateY(180deg) scale(1.05); }
+            75% { transform: rotateX(540deg) rotateY(270deg) scale(1.2); }
+            100% { transform: rotateX(720deg) rotateY(360deg) scale(1); }
+        }
+        .dice-tumbling {
+            animation: diceTumble 0.45s ease-in-out infinite;
+        }
+        @keyframes dicePopLand {
+            0% { transform: scale(1.35) rotate(-8deg); }
+            50% { transform: scale(0.92) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .dice-landed {
+            animation: dicePopLand 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 客製化捲軸 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* 區域主題色 */
+        .zone-1 { background: linear-gradient(145deg, #e0f2fe, #ccfbf1); border: 1.5px solid #0284c7; color: #0c4a6e; } /* 環境背景 */
+        .zone-2 { background: linear-gradient(145deg, #ffedd5, #f3e8ff); border: 1.5px solid #ea580c; color: #7c2d12; } /* 多元文化 */
+        .zone-3 { background: linear-gradient(145deg, #fef3c7, #fef08a); border: 1.5px solid #d97706; color: #78350f; } /* 經濟發展 */
+        .zone-4 { background: linear-gradient(145deg, #ffe4e6, #dbeafe); border: 1.5px solid #be123c; color: #881337; } /* 問題探究 */
+        .zone-news { background: linear-gradient(145deg, #fee2e2, #fecaca); border: 2px solid #dc2626; color: #991b1b; } /* 時事新聞 */
+        .zone-boost { background: linear-gradient(145deg, #dcfce7, #bbf7d0); border: 2px solid #16a34a; color: #14532d; } /* 加速前進 */
+        .zone-hazard { background: linear-gradient(145deg, #e2e8f0, #cbd5e1); border: 2px solid #475569; color: #1e293b; } /* 危機倒退 */
+        .zone-item { background: linear-gradient(145deg, #f3e8ff, #e9d5ff); border: 2px solid #9333ea; color: #581c87; } /* 道具補給 */
+        .zone-start { background: linear-gradient(145deg, #0d9488, #0284c7); border: 2px solid #0f766e; color: white; }
+        .zone-end { background: linear-gradient(145deg, #f59e0b, #ea580c); border: 2px solid #b45309; color: white; }
+
+        /* 撞擊與護盾視覺提示 */
+        @keyframes knockShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px) scale(1.1); }
+            40%, 80% { transform: translateX(5px) scale(1.1); }
+        }
+        .knock-shake { animation: knockShake 0.45s ease-in-out; }
+
+        /* 連對 Combo 熱血發光特效 */
+        @keyframes comboGlow {
+            0%, 100% { box-shadow: 0 0 0 2px #f59e0b, 0 0 10px 3px rgba(245, 158, 11, 0.7); }
+            50% { box-shadow: 0 0 0 3px #ef4444, 0 0 16px 5px rgba(239, 68, 68, 0.85); }
+        }
+        .combo-glow { animation: comboGlow 1s infinite ease-in-out; }
+
+        /* 抽屜動畫 */
+        .drawer-enter { transform: translateX(0%); }
+        .drawer-exit { transform: translateX(100%); }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-gradient-to-r from-indigoblue via-teal-800 to-amber-700 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-400 text-indigoblue flex items-center justify-center shadow-md font-black text-xl">
+                    <i data-lucide="compass" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-2xl font-black tracking-wide leading-tight">
+                        南亞地理大挑戰：<span class="text-amber-300">100格探險之旅</span>
+                    </h1>
+                    <p class="text-[11px] md:text-xs text-teal-100">高中地理 108 課綱｜東西文化的接觸與區域發展（地Cc-V-1～4）× 2019-2025 時事新聞</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="speed-toggle-btn" onclick="toggleGameSpeed()" class="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-indigoblue text-xs md:text-sm font-black px-3 py-2 rounded-xl shadow transition transform active:scale-95" title="切換 AI 動畫與行動速度">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span id="speed-label">1x 速度</span>
+                </button>
+                <button onclick="openNewsDrawer()" class="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs md:text-sm font-bold px-3.5 py-2 rounded-xl shadow transition transform active:scale-95">
+                    <i data-lucide="newspaper" class="w-4 h-4"></i>
+                    <span>近年時事速查</span>
+                </button>
+                <button onclick="openSetupModal()" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs md:text-sm font-bold px-3.5 py-2 rounded-xl border border-white/20 transition transform active:scale-95">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>重新設定</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-[1600px] mx-auto px-3 md:px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        
+        <!-- 左側/主要區域：10x10 蛇行棋盤 -->
+        <section class="lg:col-span-8 xl:col-span-9 bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-200 p-2 md:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+                <div class="flex items-center gap-2 text-xs md:text-sm font-bold text-slate-700">
+                    <i data-lucide="map" class="w-4 h-4 text-teal-600"></i>
+                    <span>10×10 蛇行探險路徑（S 型由下往上推進）</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 text-[10px] md:text-xs font-semibold">
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300">1-25 環境背景</span>
+                    <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-300">26-50 多元文化</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">51-75 經濟轉型</span>
+                    <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300">76-100 問題探究</span>
+                    <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-400">📰 時事</span>
+                    <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-400">🎁 道具補給</span>
+                </div>
+            </div>
+
+            <!-- 棋盤容器 -->
+            <div id="board-container" class="board-grid w-full">
+                <!-- 由 JS 動態生成 100 格 -->
+            </div>
+        </section>
+
+        <!-- 右側側邊欄：玩家狀態、擲骰控制、圖例說明 -->
+        <aside class="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-20">
+            
+            <!-- 當前控制與擲骰面板 -->
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">目前回合</span>
+                    <span id="turn-badge" class="px-3 py-1 rounded-full text-xs font-black text-white shadow-sm bg-teal-600">
+                        等待開始...
+                    </span>
+                </div>
+
+                <!-- 骰子顯示區 -->
+                <div class="bg-slate-50 rounded-xl p-4 flex flex-col items-center justify-center border border-slate-200 mb-3">
+                    <div class="dice-box mb-3 flex items-center justify-center gap-3">
+                        <div id="dice-display" class="dice-face w-16 h-16 md:w-20 md:h-20 bg-white rounded-2xl border-2 border-slate-300 flex items-center justify-center text-4xl md:text-5xl font-black text-indigoblue">
+                            🎲
+                        </div>
+                        <div id="dice-display-2" class="dice-face hidden w-16 h-16 md:w-20 md:h-20 bg-amber-50 rounded-2xl border-2 border-amber-400 flex items-center justify-center text-4xl md:text-5xl font-black text-saffron">
+                            🎲
+                        </div>
+                    </div>
+                    <p id="status-message" class="text-xs text-center text-slate-600 font-medium min-h-[2rem] flex items-center justify-center">
+                        點擊下方按鈕擲骰子，展開南亞探險！
+                    </p>
+                </div>
+
+                <!-- 當前真人玩家持有道具快捷欄 -->
+                <div id="turn-items-bar" class="hidden mb-3 bg-purple-50 border border-purple-200 rounded-xl p-2.5">
+                    <div class="text-[11px] font-black text-purple-800 mb-1.5 flex items-center justify-between">
+                        <span class="flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 我的道具卡（擲骰前可使用）</span>
+                    </div>
+                    <div id="turn-items-list" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- 當前真人玩家「專屬秘密任務」快捷列 -->
+                <div id="turn-mission-bar" class="hidden mb-3 bg-amber-50 border border-amber-300 rounded-xl p-2.5">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-black text-amber-900 flex items-center gap-1">
+                            🎯 秘密探險任務 (+300分)
+                        </span>
+                        <span id="mission-status-badge" class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">進行中</span>
+                    </div>
+                    <p id="turn-mission-text" class="text-[11px] font-bold text-slate-700 leading-snug"></p>
+                    <div class="w-full bg-amber-200/70 rounded-full h-1.5 mt-1.5 overflow-hidden">
+                        <div id="turn-mission-progress" class="bg-amber-600 h-1.5 rounded-full transition-all" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <button id="roll-btn" onclick="rollDice()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-saffron to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-base shadow-lg shadow-orange-200 transition transform active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="dices" class="w-5 h-5"></i>
+                    <span>擲骰子前進</span>
+                </button>
+            </div>
+
+            <!-- 玩家狀態與排行榜 -->
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-black text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4 text-indigoblue"></i>
+                        探險小隊狀態
+                    </h2>
+                    <span id="deck-counter" class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                        題庫剩餘：60 題
+                    </span>
+                </div>
+                <div id="players-panel" class="space-y-2.5">
+                    <!-- 由 JS 動態生成玩家狀態卡 -->
+                </div>
+            </div>
+
+            <!-- 探險戰況紀錄 (Action Log) -->
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-4">
+                <h2 class="text-sm font-black text-slate-800 mb-2 flex items-center gap-1.5">
+                    <i data-lucide="scroll-text" class="w-4 h-4 text-teal-600"></i>
+                    探險戰況紀錄 (Action Log)
+                </h2>
+                <div id="action-log" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-[11px]">
+                    <div class="text-slate-400 italic text-center py-3">遊戲開始後將即時記錄對戰動態...</div>
+                </div>
+            </div>
+
+            <!-- 特殊格圖例說明 -->
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-4">
+                <h2 class="text-sm font-black text-slate-800 mb-2.5 flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-4 h-4 text-amber-600"></i>
+                    互動干擾與特殊格說明
+                </h2>
+                <ul class="space-y-2 text-xs text-slate-600">
+                    <li class="flex items-start gap-2">
+                        <span class="text-base leading-none">💨</span>
+                        <span><strong>同格季風擠退</strong>：停在對手所在的格子時，會將原格對手往後吹退 <strong>2 格</strong>！</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-base leading-none">🎁</span>
+                        <span><strong>道具補給格 / 答對獎勵</strong>：隨機獲得「季風吹送、科技干擾、喀什米爾交換、喜馬拉雅護盾」。</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-base leading-none">📰</span>
+                        <span><strong>時事新聞格</strong>：必考 2019-2025 年南亞最新地緣政治、水資源與社會變遷時事題。</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-base leading-none">🚀</span>
+                        <span><strong>知識加速格</strong>：答對題目獲得雙倍積分，還能額外前進 2～3 格！</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-base leading-none">🎲</span>
+                        <span><strong>答錯懲罰機制</strong>：答錯觸發「隨機倒退轉盤」，後退 <strong>1～5 格</strong> 並顯示課綱解析。</span>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 遊戲初始設定彈窗 (Setup Modal) -->
+    <div id="setup-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 max-h-[94vh] flex flex-col">
+            <div class="bg-gradient-to-r from-indigoblue to-teal-700 p-5 text-white text-center relative shrink-0">
+                <div class="w-14 h-14 mx-auto bg-amber-400 text-indigoblue rounded-2xl flex items-center justify-center shadow-lg mb-2">
+                    <i data-lucide="compass" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-xl md:text-2xl font-black tracking-wide">南亞地理大挑戰：AI 互動競賽版</h2>
+                <p class="text-teal-100 text-xs md:text-sm mt-0.5">自由配置真人玩家與 AI 電腦角色，互相干擾搶奪第 100 格！</p>
+            </div>
+            
+            <div class="p-4 md:p-6 space-y-4 overflow-y-auto flex-1">
+                <div class="flex items-center justify-between">
+                    <label class="text-sm font-black text-slate-700">配置 4 個參賽欄位（至少需 1 位玩家）</label>
+                    <span id="setup-summary-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+                        共 3 人（1 真人 + 2 AI）
+                    </span>
+                </div>
+
+                <div id="setup-slots-container" class="space-y-3">
+                    <!-- JS 動態生成 Player 1~4 設定卡 -->
+                </div>
+
+                <div id="setup-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-xl text-center"></div>
+
+                <button onclick="startGame()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-saffron to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-lg shadow-lg transition transform active:scale-95">
+                    開始 100 格探險競賽！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 選擇道具目標彈窗 (Item Target Modal) -->
+    <div id="item-target-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-purple-200">
+            <div class="bg-gradient-to-r from-purple-700 to-indigo-700 text-white p-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span id="item-modal-icon" class="text-2xl">🎁</span>
+                    <h3 id="item-modal-title" class="font-black text-lg">選擇干擾目標</h3>
+                </div>
+                <button onclick="closeItemModal()" class="p-1 rounded-lg hover:bg-white/20">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p id="item-modal-desc" class="text-sm text-slate-600 font-medium"></p>
+                <div id="item-target-list" class="space-y-2">
+                    <!-- JS 動態生成目標按鈕 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 答題彈窗 (Quiz Modal) -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col">
+            <!-- 標題列 -->
+            <div id="quiz-header" class="p-4 md:p-5 text-white flex items-center justify-between bg-indigoblue">
+                <div class="flex items-center gap-2.5">
+                    <span id="quiz-cell-num" class="bg-white/20 px-2.5 py-1 rounded-lg font-black text-sm">第 -- 格</span>
+                    <span id="quiz-tag" class="bg-amber-400 text-slate-900 px-2.5 py-1 rounded-lg font-black text-xs">地Cc-V-1 環境背景</span>
+                </div>
+                <span id="quiz-player-indicator" class="text-xs md:text-sm font-bold bg-black/20 px-3 py-1 rounded-full">玩家回答中</span>
+            </div>
+
+            <!-- 題目與選項內容 -->
+            <div class="p-5 md:p-6 overflow-y-auto space-y-4 flex-1">
+                <h3 id="quiz-question" class="text-lg md:text-xl font-bold text-slate-800 leading-relaxed">
+                    題目載入中...
+                </h3>
+
+                <div id="quiz-options" class="grid grid-cols-1 gap-2.5">
+                    <!-- JS 生成選項 -->
+                </div>
+
+                <!-- 答題結果與解析區（預設隱藏） -->
+                <div id="quiz-feedback" class="hidden rounded-2xl p-4 border-2 space-y-3">
+                    <div class="flex items-start gap-3">
+                        <div id="feedback-icon" class="text-3xl shrink-0"></div>
+                        <div class="flex-1">
+                            <h4 id="feedback-title" class="font-black text-lg"></h4>
+                            <!-- 隨機倒退動畫區 -->
+                            <div id="penalty-box" class="hidden mt-2 bg-rose-100 border border-rose-300 rounded-xl p-3 flex items-center gap-3">
+                                <div id="penalty-spinner" class="w-12 h-12 rounded-xl bg-rose-600 text-white font-black text-2xl flex items-center justify-center shadow shrink-0">
+                                    ?
+                                </div>
+                                <div class="text-sm text-rose-900 font-bold" id="penalty-text">
+                                    正在抽取隨機後退步數...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/80 rounded-xl p-3.5 border border-slate-200 text-sm text-slate-700 leading-relaxed">
+                        <span class="font-black text-indigoblue">📘 地理小筆記 / 解析：</span>
+                        <span id="feedback-explanation"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部按鈕 -->
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button id="quiz-continue-btn" onclick="finishTurn()" class="hidden px-6 py-2.5 rounded-xl bg-indigoblue hover:bg-slate-800 text-white font-bold shadow transition">
+                    確認並換下一位
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 勝利彈窗 (Victory Modal) -->
+    <div id="victory-modal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-6 md:p-8 text-center space-y-4 border-4 border-amber-400 max-h-[92vh] overflow-y-auto">
+            <div class="text-5xl animate-bounce">🏆</div>
+            <div>
+                <h2 class="text-2xl font-black text-indigoblue">亞洲強權・巨象起飛！</h2>
+                <p id="winner-name" class="text-xl font-black text-saffron mt-1"></p>
+                <p class="text-xs text-slate-500 mt-0.5">含秘密任務完成獎勵 (+300分) 與成就徽章最終結算</p>
+            </div>
+            <div id="final-standings" class="bg-slate-50 rounded-2xl p-4 text-left space-y-2 border border-slate-200">
+                <!-- 排行 -->
+            </div>
+
+            <!-- 個人化南亞地理學習診斷書 -->
+            <div id="diagnosis-panel" class="bg-sky-50/70 rounded-2xl p-4 text-left border border-sky-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-black text-indigoblue flex items-center gap-1.5">
+                        📜 南亞地理學習診斷書
+                    </h3>
+                    <select id="diagnosis-player-select" onchange="renderDiagnosisReport(this.value)" class="text-xs font-bold bg-white border border-sky-300 rounded-lg px-2 py-1 text-slate-700 outline-none">
+                    </select>
+                </div>
+                <div id="diagnosis-bars" class="space-y-2">
+                    <!-- JS 動態產生四大領域正確率條 -->
+                </div>
+                <div id="diagnosis-summary" class="text-xs bg-white rounded-xl p-2.5 border border-sky-200 flex flex-wrap gap-2 justify-between font-bold">
+                    <!-- 最強/弱項 -->
+                </div>
+                <button onclick="exportWrongNotes()" class="w-full py-2 rounded-xl bg-indigoblue hover:bg-slate-800 text-white text-xs font-bold shadow flex items-center justify-center gap-1.5 transition">
+                    📥 匯出本次錯題筆記 (.txt)
+                </button>
+            </div>
+
+            <button onclick="openSetupModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 text-white font-black shadow-lg hover:opacity-95 transition">
+                再玩一局
+            </button>
+        </div>
+    </div>
+
+    <!-- 近年地理時事新聞速查抽屜 (Slide-over Drawer) -->
+    <div id="news-drawer-backdrop" onclick="closeNewsDrawer()" class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs hidden transition-opacity"></div>
+    <div id="news-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl flex flex-col transition-transform duration-300 translate-x-full">
+        <div class="bg-gradient-to-r from-rose-700 to-orange-600 text-white p-4 flex items-center justify-between shadow">
+            <div class="flex items-center gap-2">
+                <i data-lucide="newspaper" class="w-5 h-5"></i>
+                <h2 class="font-black text-lg">近年南亞地理時事速查</h2>
+            </div>
+            <button onclick="closeNewsDrawer()" class="p-1.5 rounded-lg hover:bg-white/20 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-3 flex-1 bg-slate-50" id="news-list">
+            <!-- JS 動態渲染時事新聞卡片 -->
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. 近年南亞地理時事新聞速查資料 (2019-2025)
+        // ============================================================
+        const NEWS_DATA = [
+            {
+                date: '2025年7月',
+                tag: '水資源與地緣政治',
+                title: '中國雅魯藏布江下游水壩正式動工',
+                summary: '中國宣布投資 1,700 億美元興建 5 座梯級大壩，引發下游印度（布拉馬普得拉河）與孟加拉（賈穆納河）對枯水期斷流、豐水期洩洪及泥沙減少的強烈憂慮。'
+            },
+            {
+                date: '2025年4-5月',
+                tag: '印巴衝突・南亞火藥庫',
+                title: '印巴「四日戰爭」與「辛朵行動」',
+                summary: '喀什米爾帕哈爾加姆（Pahalgam）恐攻事件後，印度關閉邊界並宣布暫停《印度河水協定》，隨後發動「辛朵行動」空襲與飛彈打擊，雙方爆發短暫激烈交火。'
+            },
+            {
+                date: '2024～2025年',
+                tag: '孟加拉政局變動',
+                title: '公職配額改革抗爭與「七月國家憲章」',
+                summary: '2024年6月學生反對公職配額改革引發全國示威，總理哈希娜辭職逃往印度。諾貝爾和平獎得主尤努斯領導臨時政府，並於2025年8月發布「七月國家憲章」。'
+            },
+            {
+                date: '2024年8月',
+                tag: '國際政治・全球南方',
+                title: '印度主辦第三屆全球南方之聲高峰會',
+                summary: '印度積極扮演開發中國家（Global South）領袖角色，於線上高峰會推動氣候變遷、數位公共基礎設施與債務永續等議題。'
+            },
+            {
+                date: '2024年1月',
+                tag: '分離主義與資源分配',
+                title: '巴基斯坦俾路支省武裝衝突',
+                summary: '位於巴基斯坦西南部、鄰近中巴經濟走廊（瓜達爾港）的俾路支省，因分離主義組織不滿中央旁遮普人主導資源分配不均，衝突升溫。'
+            },
+            {
+                date: '2023年',
+                tag: '族群衝突',
+                title: '印度東北部曼尼普爾邦民族衝突',
+                summary: '曼尼普爾邦因人口多數的梅泰族（Meitei）爭取表列部落（ST）保障名額，引發與山區庫基族（Kuki）之間的嚴重流血衝突。'
+            },
+            {
+                date: '2023年4月',
+                tag: '人口紅利',
+                title: '印度人口正式超越中國成世界第一',
+                summary: '印度人口突破 14.2 億，擁有龐大壯年人口紅利，但仍面臨女性勞動參與率偏低、城鄉與區域發展不均等挑戰。'
+            },
+            {
+                date: '2022年',
+                tag: '債務危機・一帶一路',
+                title: '斯里蘭卡宣布國家破產',
+                summary: '受疫情重創觀光與外匯枯竭，加上高額外債（中國債務比重高），斯里蘭卡違約破產；先前漢班托塔港被迫租給中國 99 年亦引發「債務陷阱」爭議。'
+            },
+            {
+                date: '2019～2020年',
+                tag: '邊界爭議',
+                title: '喀什米爾自爆案與中印加勒萬河谷衝突',
+                summary: '2019年喀什米爾爆發恐攻與印巴空戰；2020年中印軍隊於拉達克「加勒萬河谷」爆發數十年最嚴重肢體衝突，凸顯實際控制線（LAC）爭議。'
+            }
+        ];
+
+        // ============================================================
+        // 2. 豐富題庫（緊扣 108 課綱地Cc-V-1～4 與近年時事，共 60 題）
+        // ============================================================
+        const QUESTION_BANK = [
+            // --- 地Cc-V-1 環境背景 (15題) ---
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '喜馬拉雅山脈是世界最高的山脈，其形成原因主要是由哪兩個板塊互相擠壓碰撞所致？',
+                opts: ['歐亞板塊與印澳板塊', '太平洋板塊與歐亞板塊', '非洲板塊與歐亞板塊', '納斯卡板塊與印澳板塊'],
+                ans: 0,
+                exp: '約五千萬年前開始，印澳板塊向北移動並與歐亞板塊強烈擠壓，隆起形成喜馬拉雅山脈與青藏高原。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '南亞熱帶季風氣候通常分為「三季」，下列關於各季節的月份與盛行風向配對何者正確？',
+                opts: ['雨季：6-10月，西南季風', '涼季：3-5月，東北季風', '熱季：11-2月，西北季風', '雨季：11-2月，東南季風'],
+                ans: 0,
+                exp: '南亞分為：涼季（11-2月，東北季風）、熱季（3-5月，高溫乾燥）、雨季（6-10月，西南季風帶來豐沛水氣）。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '被稱為「世界雨極」、年降水量動輒超過 10,000 毫米的印度城鎮是？',
+                opts: ['孟買', '乞拉朋吉', '新德里', '加爾各答'],
+                ans: 1,
+                exp: '乞拉朋吉（Cherrapunji）位於印度東北部梅加拉亞邦高原南側，迎西南季風的地形抬升作用極強，形成極端多雨氣候。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '關於南亞兩大島國「斯里蘭卡」與「馬爾地夫」的成因類型配對，下列何者正確？',
+                opts: ['斯里蘭卡：大陸島；馬爾地夫：珊瑚礁島（環礁）', '斯里蘭卡：火山島；馬爾地夫：大陸島', '兩者皆為板塊聚合形成的火山島', '斯里蘭卡：珊瑚礁島；馬爾地夫：火山島'],
+                ans: 0,
+                exp: '斯里蘭卡與印度半島同屬歐亞/印澳地質基盤，為大陸島；馬爾地夫則是由印度洋上的珊瑚礁環礁群組成，海拔極低。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '印度半島中南部的「德干高原」廣泛分布肥沃的「黑棉土」，其母質來源主要為何？',
+                opts: ['冰河搬運的沉積物', '風吹堆積的黃土', '火山噴發的玄武岩風化土', '恆河氾濫的沖積黏土'],
+                ans: 2,
+                exp: '德干高原為古老的火山熔岩台地，玄武岩風化後形成富含礦物質且保水性佳的黑棉土，非常適合種植棉花。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '印度西北部與巴基斯坦交界處的「塔爾沙漠」形成乾燥氣候的原因，不包含下列何者？',
+                opts: ['副熱帶高氣壓籠罩', '西南季風水氣難以深入', '缺乏地形抬升降雨', '寒流終年流經沿岸'],
+                ans: 3,
+                exp: '塔爾沙漠位於北緯 25° 附近，受副高控制，且西南季風在印度西岸及山脈已釋放水氣，並無寒流流經。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '位於北印度洋孟加拉灣與阿拉伯海的熱帶氣旋（旋風），在北半球科氏力影響下，其水平氣流旋轉方向為何？',
+                opts: ['逆時針向中心輻合', '順時針向中心輻合', '逆時針向外輻散', '順時針向外輻散'],
+                ans: 0,
+                exp: '北半球的低氣壓（熱帶氣旋）氣流呈現「逆時針方向向中心輻合」，常給孟加拉與印度東岸帶來暴雨與風暴潮。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '歷史上中亞民族、波斯與希臘軍隊進入南亞次大陸最常經過的關鍵山隘通道是？',
+                opts: ['開伯爾山口', '喀喇崑崙山口', '馬六甲海峽', '荷姆茲海峽'],
+                ans: 0,
+                exp: '開伯爾山口位於興都庫什山脈（巴基斯坦與阿富汗交界），是陸上進出南亞的重要戰略與貿易門戶。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '古希臘航海家發現「印度洋季風（Hippalus 風）」的規律後，大大促進了古代東西方的海上貿易。關於利用該風向航行的敘述何者正確？',
+                opts: ['夏季乘西南季風由紅海航向印度', '冬季乘西南季風由印度航向紅海', '夏季乘東北季風由印度航向中國', '冬季乘東南季風由印尼航向阿拉伯'],
+                ans: 0,
+                exp: '夏季北印度洋盛行西南季風，商船可順風自阿拉伯海西側（紅海、波斯灣）快速航向印度西岸。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '下列哪兩條河川共同堆積形成了世界最大的三角洲（恆河三角洲）？',
+                opts: ['恆河與印度河', '恆河與布拉馬普得拉河', '印度河與納馬達河', '布拉馬普得拉河與戈達瓦里河'],
+                ans: 1,
+                exp: '恆河與布拉馬普得拉河（下游在孟加拉稱賈穆納河）在孟加拉匯合，沖積出廣大的恆河三角洲。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '喜馬拉雅山脈的「南坡」雪線高度比「北坡」來得低，最主要的原因為何？',
+                opts: ['南坡緯度較高', '南坡位於西南季風迎風坡，降雪量豐沛', '南坡地勢較為陡峭', '北坡有寒流經過'],
+                ans: 1,
+                exp: '雖然南坡氣溫較高，但因面對西南季風，迎風坡降水量遠多於北坡（背風坡），大量降雪使南坡雪線較低。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '印度大平原主要是由哪些河川沖積而成的肥沃平原，自古即為人口密集區？',
+                opts: ['印度河、恆河與布拉馬普得拉河', '底格里斯河與幼發拉底河', '長江與黃河', '湄公河與薩爾溫江'],
+                ans: 0,
+                exp: '印度大平原（印度河—恆河平原）橫跨巴基斯坦、印度北部與孟加拉，土壤肥沃、灌溉便利。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '孟加拉夏季常發生嚴重洪患，下列何者「不是」造成當地易淹水的主因？',
+                opts: ['恆河三角洲地勢低平', '西南季風帶來集中暴雨', '上游喜馬拉雅山夏季融雪', '副熱帶高氣壓長期滯留'],
+                ans: 3,
+                exp: '副熱帶高氣壓長期滯留會造成乾旱，而非洪患。孟加拉水患主因是低平地形、集中季風雨、融雪及暴潮頂托。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '印度洋的「中央位置」對南亞地區的戰略與經濟發展帶來何種優勢？',
+                opts: ['位居歐、亞、非三大洲海運航線樞紐', '遠離所有國際貿易航道，易於國防保密', '氣候終年溫和乾燥，無天然災害', '缺乏港口地形，有利發展內陸貿易'],
+                ans: 0,
+                exp: '印度半島深入印度洋，西通中東與歐洲，東接東南亞與東亞，是全球重要的海上能源與貿易運輸樞紐。'
+            },
+            {
+                zone: '地Cc-V-1 環境背景', cat: 'z1',
+                q: '印度半島西岸的「西高止山」迎向西南季風，導致德干高原內陸形成何種氣候現象？',
+                opts: ['多雨的雨林氣候', '背風側的雨影區，降水較少', '終年積雪的高山氣候', '地中海型夏乾冬雨'],
+                ans: 1,
+                exp: '西高止山阻擋西南季風，迎風面西岸雨量豐沛，翻越山脈後成為乾燥的背風雨影區，德干高原中東部降水顯著減少。'
+            },
+
+            // --- 地Cc-V-2 多元文化 (15題) ---
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '印度的語言極為多元，憲法承認 21 種以上語言（紙幣上印有多種文字），其「兩大主要官方語言」為？',
+                opts: ['印第語與英語', '烏爾都語與阿拉伯語', '泰米爾語與印第語', '孟加拉語與英語'],
+                ans: 0,
+                exp: '印度聯邦政府以「印第語」為第一官方語言，但因南部居民抗議及殖民歷史遺緒，「英語」並列為主要官方語言。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '下列關於印度兩大語系空間分布的敘述，何者正確？',
+                opts: ['印度北部主要為達羅毗荼語系', '印度南部主要為印歐（雅利安）語系', '印度北部多屬印歐語系，南部多屬達羅毗荼語系', '印度的語系分布完全隨機無空間差異'],
+                ans: 2,
+                exp: '雅利安人自西北進入印度大平原，因此北部多屬印歐語系；原住民達羅毗荼人南遷，使印度南部保留達羅毗荼語系。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '1947 年印巴分治主要依據「宗教」進行劃界，這導致哪兩個國家分別以印度教與伊斯蘭教為主體？',
+                opts: ['印度（印度教）、巴基斯坦（伊斯蘭教）', '印度（佛教）、巴基斯坦（印度教）', '印度（錫克教）、巴基斯坦（基督宗教）', '印度（伊斯蘭教）、巴基斯坦（佛教）'],
+                ans: 0,
+                exp: '英國殖民統治結束時，依據「蒙巴頓方案」依宗教劃分，形成以印度教為主的印度，與伊斯蘭教為主的巴基斯坦（含東巴即今孟加拉）。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '印度傳統的種姓制度（Varna）中，位居最高階、掌管宗教祭祀與知識教育的階層是？',
+                opts: ['剎帝利', '婆羅門', '吠舍', '首陀羅'],
+                ans: 1,
+                exp: '種姓制度由高至低為：婆羅門（祭司）、剎帝利（武士/貴族）、吠舍（農商）、首陀羅（勞工），以及體制外的「達利特（賤民）」。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '被稱為印度「不可接觸者」（賤民），在印度憲法保障下享有公職與大學錄取配額的族群是？',
+                opts: ['達利特（Dalit）', '婆羅門', '雅利安人', '錫克人'],
+                ans: 0,
+                exp: '達利特在傳統社會備受歧視，印度憲法雖廢除種姓歧視並實施保留名額（Quota），但也因此常引發高階種姓的不滿與抗爭。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '斯里蘭卡過去數十年的內戰與族群衝突，主要是哪兩個族群之間的矛盾？',
+                opts: ['僧伽羅人（信奉佛教）與泰米爾人（信奉印度教）', '漢人與藏族', '旁遮普人與普什圖人', '雅利安人與波斯人'],
+                ans: 0,
+                exp: '斯里蘭卡多數的僧伽羅人（佛教）與北部、東部少數的泰米爾人（印度教）曾爆發長達 26 年的內戰。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '印度電影產業發達，其中以「孟買」為中心、使用「印第語」拍攝並享譽全球的電影工業稱為？',
+                opts: ['寶萊塢（Bollywood）', '康萊塢（Kollywood）', '托萊塢（Tollywood）', '好萊塢（Hollywood）'],
+                ans: 0,
+                exp: '寶萊塢（印第語，孟買）、康萊塢（泰米爾語，清奈）、托萊塢（泰盧固語，海得拉巴）展現了印度語言文化的多樣性。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '孟買著名的「Dabbawala（達巴瓦拉）」便當送餐系統，因高效率、零碳排且提供基層工作機會，最呼應哪兩項聯合國永續發展目標（SDGs）？',
+                opts: ['SDG1 消除貧窮 與 SDG11 永續城市', 'SDG14 海洋生態 與 SDG15 陸域生態', 'SDG7 可負擔能源 與 SDG9 工業創新', 'SDG13 氣候行動 與 SDG17 夥伴關係'],
+                ans: 0,
+                exp: 'Dabbawala 雇用數千名教育程度較低的基層勞工（SDG1 消除貧窮），並以腳踏車與大眾運輸進行高效率配送（SDG11 永續城市）。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '不丹與斯里蘭卡的居民主要信奉下列哪一種宗教？',
+                opts: ['佛教', '印度教', '伊斯蘭教', '錫克教'],
+                ans: 0,
+                exp: '雖然佛教發源於印度，但目前印度境內比例已不高；反而在南亞的不丹（藏傳佛教）與斯里蘭卡（南傳佛教）成為主要宗教。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '印度西北部的「錫克教」信徒，男性的傳統特徵之一是？',
+                opts: ['蓄長髮並包纏頭巾', '額頭點上紅點', '每日朝麥加方向禮拜', '手持經輪轉動'],
+                ans: 0,
+                exp: '錫克教信徒主要集中於旁遮普邦，男性遵循「五K」戒律，通常蓄髮、蓄鬍並包著特色頭巾。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '不殺生觀念極為徹底、甚至不吃地下根莖類植物（避免傷害土壤生物）的南亞本土宗教是？',
+                opts: ['耆那教', '伊斯蘭教', '基督宗教', '祆教'],
+                ans: 0,
+                exp: '耆那教強調絕對的非暴力（不殺生），信徒嚴格素食，在印度商業與金融領域具有相當影響力。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '造成「喀什米爾」被稱為南亞火藥庫的核心歷史原因為何？',
+                opts: ['當地多數居民信奉伊斯蘭教，但原土邦主決定加入印度', '該區蘊含全球 50% 的石油儲量', '印度與孟加拉爭奪出海口', '美國與俄羅斯在此建立軍事基地'],
+                ans: 0,
+                exp: '1947 年分治時，喀什米爾居民以穆斯林為主，但印度教徒土邦主選擇併入印度，導致印巴爆發多次戰爭並形成現今實際控制線。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '巴基斯坦的「國語」與官方主要使用的文字（採用阿拉伯字母書寫）是？',
+                opts: ['烏爾都語', '印第語', '梵語', '泰米爾語'],
+                ans: 0,
+                exp: '烏爾都語與印第語口語高度相近，但烏爾都語受波斯、阿拉伯語影響深，採用阿拉伯字母書寫，為巴基斯坦國語。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '「印度」紙幣背面印有 15 種以上不同語言的金額文字，這主要反映了印度社會的何種特質？',
+                opts: ['高度的多元文化與語言包容性', '貨幣防偽技術極差', '受到中國一帶一路的影響', '英國殖民政府強迫統一文字'],
+                ans: 0,
+                exp: '印度尊重聯邦內各邦語言的平等地位，在盧比紙幣上印製多種官方承認的語言。'
+            },
+            {
+                zone: '地Cc-V-2 多元文化', cat: 'z2',
+                q: '南亞唯一以「印度教」作為歷史傳統國教（現已轉為世俗共和國），且座落於喜馬拉雅山南麓的國家是？',
+                opts: ['尼泊爾', '馬爾地夫', '巴基斯坦', '孟加拉'],
+                ans: 0,
+                exp: '尼泊爾是全球曾唯一以印度教為國教的王國（2008 年廢除君主制成為世俗聯邦民主共和國），但多數人口仍信奉印度教。'
+            },
+
+            // --- 地Cc-V-3 經濟發展與轉型 (15題) ---
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '印度大平原的糧食作物呈現「東稻西麥」的空間分布，導致此差異的最關鍵自然因素為何？',
+                opts: ['降水量東多西少', '緯度東高西低', '土壤東部為沙漠土', '人口西多東少'],
+                ans: 0,
+                exp: '印度大平原受西南季風影響，東部（恆河下游）年雨量充沛適合水稻，西部（印度河流域）較乾燥適合耐旱的小麥。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '下列哪一項經濟作物主要種植在氣候濕熱的「恆河三角洲」，且過去曾被譽為「金色纖維」？',
+                opts: ['黃麻', '棉花', '咖啡', '可可'],
+                ans: 0,
+                exp: '黃麻需要高溫多雨與肥沃沖積土，孟加拉與印度西孟加拉邦的恆河三角洲是全球最主要的黃麻產區。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '印度著名的紅茶產區如「大吉嶺」與「阿薩姆」，主要位於下列哪一個地理方位？',
+                opts: ['東北部山區與丘陵', '西北部沙漠邊緣', '中部德干高原', '最南端海岸'],
+                ans: 0,
+                exp: '印度東北部（如西孟加拉邦大吉嶺、阿薩姆邦）具備高溫多雨、排水良好的丘陵地形，盛產高品質紅茶。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '英國殖民時期在印度興建了龐大的鐵路網，其當時最主要的建設目的為何？',
+                opts: ['加速印度國內資源掠奪、原料出口與殖民控制', '純粹為了促進印度偏鄉觀光', '協助印度建立本土汽車工業', '連結中亞絲路與中國'],
+                ans: 0,
+                exp: '英國殖民者興建鐵路主要為了將內陸的棉花、茶葉、礦產運至港口輸回英國，並將英國工業製成品傾銷至內陸（殖民地式經濟）。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '印度被譽為「世界辦公室」，其「資訊科技（IT）與業務流程外包（BPO）」產業蓬勃發展的優勢不包含？',
+                opts: ['英語普及程度高', '擁有龐大高素質工程與理工人才', '與歐美時區互補，可 24 小時運作', '工資水準高於歐美已開發國家'],
+                ans: 3,
+                exp: '相較於歐美，印度資訊工程師薪資相對低廉，搭配英語優勢、理工教育與時區差，成功吸引全球企業外包。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '目前南亞地區哪一個國家受惠於龐大廉價勞動力，已成為「全球第二大成衣出口國」（僅次於中國）？',
+                opts: ['孟加拉', '斯里蘭卡', '不丹', '馬爾地夫'],
+                ans: 0,
+                exp: '孟加拉成衣產業占其出口總額八成以上，但同時也面臨工廠安全（如拉納廣場倒塌）、低薪與水汙染等挑戰。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '位於喜馬拉雅山南坡的「不丹」與「尼泊爾」，近年積極利用高聳地勢與豐沛河川發展哪一種綠色能源出口？',
+                opts: ['水力發電', '地熱發電', '潮汐發電', '核能發電'],
+                ans: 0,
+                exp: '不丹與尼泊爾地勢落差大、水能資源豐富，其中不丹透過將水力電力出口至印度，獲得重要的外匯收入。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '馬爾地夫的經濟高度依賴觀光業，但也因此衍生出著名的環境問題「蒂拉富希島（Thilafushi）」，其主要問題為何？',
+                opts: ['人工填海形成的「垃圾島」與海洋廢棄物危機', '嚴重酸雨侵蝕珊瑚礁', '過度開採煤礦導致地層下陷', '核廢料儲存外洩'],
+                ans: 0,
+                exp: '馬爾地夫觀光客眾多產生大量垃圾，蒂拉富希島原為人工垃圾填海島，引發嚴重的焚燒空汙與海洋塑膠汙染。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '印度的「泰姬瑪哈陵」近年面臨大理石建築表面泛黃與侵蝕的危機，其最主要的環境汙染原因為何？',
+                opts: ['周邊工廠與汽機車廢氣造成的酸雨與空汙', '印度洋海風鹽霧侵蝕', '恆河水位暴漲淹沒', '遊客觸摸導致的磨損'],
+                ans: 0,
+                exp: '阿格拉周邊工業廢氣與印度北部嚴重霾害產生酸雨（硫酸、硝酸），與大理石（碳酸鈣）反應導致變黃與風化。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '印度北部（如首都新德里）每逢「冬季（涼季）」常出現極端嚴重的空氣汙染與霧霾，下列何者不是其成因？',
+                opts: ['農民秋收後焚燒稻稈', '冬季大氣穩定易出現逆溫層，汙染物不易擴散', '節慶（如排燈節）施放煙火', '西南季風帶來海洋水氣'],
+                ans: 3,
+                exp: '冬季盛行的是東北季風而非西南季風。焚燒農廢、取暖、煙火加上冬季逆溫層與無風環境，使新德里成為全球空汙最嚴重城市之一。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: 'Google 執行長皮查伊（Sundar Pichai）與微軟執行長納德拉（Satya Nadella）皆為印度裔，這反映了印度哪一項人力資本特色？',
+                opts: ['頂尖白領理工人才外流與全球影響力', '印度強制所有公民移民美國', '印度已成為全球人口最少國家', '印度英語教育完全失敗'],
+                ans: 0,
+                exp: '印度頂尖理工學院（如 IIT）培養大量優秀人才，許多人前往歐美深造並在科技巨頭擔任高階主管，亦帶來外匯與技術回饋。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '下列哪一項經濟作物在印度歷史與現代貿易中均佔有極高比重，其全球出口占比甚至超過 40%？',
+                opts: ['香料', '可可', '橡膠', '橄欖油'],
+                ans: 0,
+                exp: '印度被譽為「香料之鄉」，生產胡椒、薑黃、小豆蔻等多種香料，產量與出口額均居全球之冠。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '「印度矽谷」指的是下列哪一座位於德干高原南部的城市？',
+                opts: ['班加羅爾（Bengaluru）', '新德里', '加爾各答', '喀拉蚩'],
+                ans: 0,
+                exp: '班加羅爾海拔較高氣候涼爽，聚集眾多大學、研究機構與跨國 IT 公司，是印度軟體與科技產業核心。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '除了高薪白領人才外，南亞各國（如印度、巴基斯坦、孟加拉、尼泊爾）亦有大量基層移工前往哪一地區工作並匯回龐大外匯？',
+                opts: ['西亞（波斯灣產油國）', '南美洲', '北極地區', '東歐'],
+                ans: 0,
+                exp: '西亞產油國基礎建設與服務業人力需求大，吸收了數百萬南亞移工，移工匯回的外匯是南亞各國重要的外匯來源。'
+            },
+            {
+                zone: '地Cc-V-3 經濟發展與轉型', cat: 'z3',
+                q: '關於印度棉紡織工業的分布，下列哪一座城市位於黑棉土產區附近且靠近海港，成為傳統紡織業重鎮？',
+                opts: ['孟買', '新德里', '西姆拉', '加德滿都'],
+                ans: 0,
+                exp: '孟買位於馬哈拉施特拉邦海岸，鄰近德干高原棉花產區，又有優良港灣與早期鐵路網，發展成為印度最大棉紡織與商業中心。'
+            },
+
+            // --- 地Cc-V-4 問題探究 (8題) ---
+            {
+                zone: '地Cc-V-4 問題探究', cat: 'z4',
+                q: '雖然印度按購買力平價（PPP）計算的 GDP 已高居全球第三，但其經濟轉型仍受限於哪一項嚴重的社會結構問題？',
+                opts: ['女性勞動參與率偏低與性別不平等（GGI排名靠後）', '缺乏年輕勞動力，進入超高齡社會', '國民完全不諳英語', '境內沒有任何鐵路'],
+                ans: 0,
+                exp: '印度擁有龐大壯年人口紅利，但因傳統父權觀念與安全問題，女性勞動參與率遠低於全球平均，限制了整體生產力。'
+            },
+            {
+                zone: '地Cc-V-4 問題探究', cat: 'z4',
+                q: '印度國內的性別平等表現呈現顯著空間差異，下列哪一組「最佳」與「最差」邦的對比正確？',
+                opts: ['最佳：米左藍邦；最差：比哈爾邦', '最佳：比哈爾邦；最差：喀拉拉邦', '最佳：旁遮普邦；最差：新德里', '全國各邦完全一致無差異'],
+                ans: 0,
+                exp: '印度東北部（如米左藍邦）與南部（如喀拉拉邦）受母系社會影響或教育普及，性平表現較佳；北部內陸的比哈爾邦則較為嚴重。'
+            },
+            {
+                zone: '地Cc-V-4 問題探究', cat: 'z4',
+                q: '為了從根本改善印度的父權觀念，促進男性分擔家務、反對性別暴力，印度引進並推動了哪一項計畫？',
+                opts: ['好男人計畫（MenCare）', '綠色革命計畫', '星際大戰計畫', '一帶一路計畫'],
+                ans: 0,
+                exp: '「好男人計畫（MenCare）」透過教育男性參與育兒與家務，從根源挑戰性別刻板印象與父權文化。'
+            },
+            {
+                zone: '地Cc-V-4 問題探究', cat: 'z4',
+                q: '中國「一帶一路」倡議在巴基斯坦推動的核心旗艦專案是「中巴經濟走廊」，其陸路起點為喀什，南端終點出海口是？',
+                opts: ['瓜達爾港', '喀拉蚩港', '孟買港', '清奈港'],
+                ans: 0,
+                exp: '中巴經濟走廊沿喀喇崑崙公路連接中國新疆與巴基斯坦俾路支省的瓜達爾港，讓中國得以避開馬六甲海峽直通阿拉伯海。'
+            },
+            {
+                zone: '地Cc-V-4 問題探究', cat: 'z4',
+                q: '中印兩國在喜馬拉雅山區有長期的邊界領土爭議，下列哪一項屬於「東段」的爭議領土與界線？',
+                opts: ['阿魯納查邦（中國稱藏南）與麥克馬洪線', '阿克賽欽與拉達克', '喀什米爾與開伯爾山口', '錫金與恆河三角洲'],
+                ans: 0,
+                exp: '中印邊界西段爭議為「阿克賽欽/拉達克」，東段爭議則是「阿魯納查邦（藏南）」與英殖民時期劃定的「麥克馬洪線」。'
+            },
+            {
+                zone: '地Cc-V-4 問題探究', cat: 'z4',
+                q: '中國在斯里蘭卡投資興建的哪一座深水港，因斯國無力償債而被迫簽訂 99 年租約，引發「債務陷阱」國際爭議？',
+                opts: ['漢班托塔港', '可倫坡港', '吉大港', '加爾各答港'],
+                ans: 0,
+                exp: '漢班托塔港位於印度洋主航道旁，戰略價值極高，2017年斯里蘭卡因債務危機將其 99 年經營權移交中國企業。'
+            },
+            {
+                zone: '地Cc-V-4 問題探究', cat: 'z4',
+                q: '「中馬友誼大橋」是中國一帶一路在南亞的重要基礎建設，該大橋連結的是哪一個國家的首都與機場島？',
+                opts: ['馬爾地夫（瑪律）', '馬來西亞（吉隆坡）', '斯里蘭卡（可倫坡）', '孟加拉（達卡）'],
+                ans: 0,
+                exp: '中馬友誼大橋（中國與馬爾地夫）為馬爾地夫首座跨海大橋，連結首都瑪律島與國際機場島。'
+            },
+            {
+                zone: '地Cc-V-4 問題探究', cat: 'z4',
+                q: '印度人口年齡結構年輕，預計未來數十年仍保有「人口紅利」。所謂「人口紅利」指的是？',
+                opts: ['15～64歲壯年勞動人口比例高，扶養比低', '新生兒出生率瞬間降為零', '老年人口比例突破 30%', '政府發放現金給所有公民'],
+                ans: 0,
+                exp: '當一國的勞動年齡人口（15-64歲）占比高、撫養比低時，若能提供足夠就業機會，將為經濟帶來強大成長動力。'
+            },
+
+            // --- 近年地理時事新聞題 (2019-2025) (7題) ---
+            {
+                zone: '時事新聞 (2025)', cat: 'news',
+                q: '【2025年最新時事】2025年7月中國正式動工投資1,700億美元興建的 5 座大壩位於哪一條河川，引發下游印度與孟加拉憂慮？',
+                opts: ['雅魯藏布江（下游為布拉馬普得拉河）', '長江', '湄公河', '印度河'],
+                ans: 0,
+                exp: '中國在雅魯藏布江下游興建巨型水壩，印度與孟加拉憂心水資源遭到操控，影響農業灌溉與生態。'
+            },
+            {
+                zone: '時事新聞 (2025)', cat: 'news',
+                q: '【2025年最新時事】2025年4月喀什米爾帕哈爾加姆（Pahalgam）恐攻後，印度除展開「辛朵行動」空襲外，還宣布暫停哪一項歷史性水資源條約？',
+                opts: ['《印度河水協定》', '《南亞自由貿易協定》', '《巴黎氣候協定》', '《馬六甲航運條約》'],
+                ans: 0,
+                exp: '1960年簽署的《印度河水協定》曾經歷多次戰爭都未中斷，2025年印巴「四日戰爭」期間印度罕見宣布暫停該協定。'
+            },
+            {
+                zone: '時事新聞 (2024-2025)', cat: 'news',
+                q: '【2024-2025時事】2024年孟加拉爆發大規模反政府示威迫使總理哈希娜辭職逃亡印度，隨後由哪一位諾貝爾和平獎得主出任臨時政府首席顧問？',
+                opts: ['穆罕默德・尤努斯（Muhammad Yunus）', '翁山蘇姬', '馬拉拉', '莫迪'],
+                ans: 0,
+                exp: '微額貸款之父尤努斯出任孟加拉臨時政府領導人，並於2025年8月發布推動政治改革的「七月國家憲章」。'
+            },
+            {
+                zone: '時事新聞 (2024)', cat: 'news',
+                q: '【2024年時事】2024年1月巴基斯坦「俾路支省」武裝衝突升溫，該省分離主義組織主要不滿中央哪一族群長期壟斷資源分配？',
+                opts: ['旁遮普人', '泰米爾人', '僧伽羅人', '雅利安人'],
+                ans: 0,
+                exp: '俾路支省面積最大、富含天然氣且有瓜達爾港，但經濟落後，當地不滿中央由旁遮普人主導導致資源分配不均。'
+            },
+            {
+                zone: '時事新聞 (2023)', cat: 'news',
+                q: '【2023年時事】2023年4月印度人口正式突破 14.2 億，超越哪一個國家成為全球人口第一大國？',
+                opts: ['中國', '美國', '印尼', '巴基斯坦'],
+                ans: 0,
+                exp: '隨著中國人口進入負成長，印度正式成為世界人口第一大國，並具備強大的人口紅利潛力。'
+            },
+            {
+                zone: '時事新聞 (2023)', cat: 'news',
+                q: '【2023年時事】印度東北部「曼尼普爾邦」爆發嚴重流血民族衝突，主要是梅泰族爭取保障名額引發哪一山區族群不滿？',
+                opts: ['庫基族（Kuki）', '泰米爾族', '普什圖族', '羅興亞族'],
+                ans: 0,
+                exp: '曼尼普爾邦的梅泰族（多居平原）與庫基族（多居山區）因土地、表列部落保留名額與族群矛盾爆發嚴重衝突。'
+            },
+            {
+                zone: '時事新聞 (2022)', cat: 'news',
+                q: '【2022年時事】斯里蘭卡於 2022 年宣布國家破產、陷入嚴重外匯枯竭危機，下列哪一項不是造成其經濟崩潰的關鍵原因？',
+                opts: ['高科技半導體出口過度飽和', '疫情重創支柱產業「觀光業」', '高額外債與減稅政策失當', '俄羅斯與烏克蘭戰爭推升糧食與能源價格'],
+                ans: 0,
+                exp: '斯里蘭卡並非半導體出口國，而是因觀光停擺、財政赤字與外債高築（含中國債務）導致外匯見底而破產。'
+            }
+        ];
+
+        // ============================================================
+        // 3. 棋盤格屬性定義 (1～100格)
+        // ============================================================
+        const SPECIAL_CELLS = {
+            1:   { type: 'start',  label: '開伯爾山口起點', icon: '🚩' },
+            100: { type: 'end',    label: '巨象起飛終點', icon: '🏆' },
+            12:  { type: 'news',   label: '時事新聞', icon: '📰' },
+            28:  { type: 'news',   label: '時事新聞', icon: '📰' },
+            44:  { type: 'news',   label: '時事新聞', icon: '📰' },
+            60:  { type: 'news',   label: '時事新聞', icon: '📰' },
+            77:  { type: 'news',   label: '時事新聞', icon: '📰' },
+            85:  { type: 'news',   label: '時事新聞', icon: '📰' },
+            93:  { type: 'news',   label: '時事新聞', icon: '📰' },
+            8:   { type: 'item',   label: '道具補給', icon: '🎁' },
+            21:  { type: 'item',   label: '道具補給', icon: '🎁' },
+            33:  { type: 'item',   label: '道具補給', icon: '🎁' },
+            48:  { type: 'item',   label: '道具補給', icon: '🎁' },
+            62:  { type: 'item',   label: '道具補給', icon: '🎁' },
+            74:  { type: 'item',   label: '道具補給', icon: '🎁' },
+            88:  { type: 'item',   label: '道具補給', icon: '🎁' },
+            6:   { type: 'boost',  label: '順風加速', icon: '🚀', boost: 2 },
+            19:  { type: 'boost',  label: '季風順航', icon: '🚀', boost: 3 },
+            35:  { type: 'boost',  label: '文化交流', icon: '🚀', boost: 2 },
+            54:  { type: 'boost',  label: '外包起飛', icon: '🚀', boost: 3 },
+            71:  { type: 'boost',  label: '綠電出口', icon: '🚀', boost: 2 },
+            89:  { type: 'boost',  label: '人口紅利', icon: '🚀', boost: 3 },
+            15:  { type: 'hazard', label: '熱帶氣旋', icon: '🌀' },
+            39:  { type: 'hazard', label: '種姓衝突', icon: '⚠️' },
+            66:  { type: 'hazard', label: '冬季霧霾', icon: '🌫️' },
+            82:  { type: 'hazard', label: '債務危機', icon: '📉' },
+            96:  { type: 'hazard', label: '邊界緊張', icon: '⚔️' }
+        };
+
+        const LANDMARKS = {
+            1: '開伯爾山口', 5: '喜馬拉雅', 10: '乞拉朋吉', 16: '塔爾沙漠', 22: '德干高原',
+            26: '印第語區', 32: '達羅毗荼', 40: '寶萊塢', 46: '達巴瓦拉', 50: '斯里蘭卡',
+            52: '恆河黃麻', 58: '大吉嶺茶', 64: '班加羅爾', 70: '孟加成衣', 75: '馬爾地夫',
+            79: '人口第一', 86: '好男人計畫', 90: '中巴走廊', 95: '雅魯藏布江', 100: '亞洲強權'
+        };
+
+        // ============================================================
+        // 4. 道具卡、徽章、秘密任務、AI 角色與南亞種族人物定義
+        // ============================================================
+        const ITEM_TYPES = {
+            monsoon_push: {
+                name: '西南季風吹送',
+                icon: '💨',
+                desc: '指定一名對手，將其往後吹退 3 格！',
+                needsTarget: true,
+                badge: 'bg-sky-100 text-sky-800 border-sky-300'
+            },
+            tech_jam: {
+                name: '班加羅爾科技干擾',
+                icon: '⚡',
+                desc: '指定一名對手，使其下回合暫停行動一次！',
+                needsTarget: true,
+                badge: 'bg-amber-100 text-amber-800 border-amber-300'
+            },
+            kashmir_swap: {
+                name: '喀什米爾交換卡',
+                icon: '🔄',
+                desc: '指定一名領先你的對手，雙方直接互換位置！',
+                needsTarget: true,
+                badge: 'bg-rose-100 text-rose-800 border-rose-300'
+            },
+            himalaya_shield: {
+                name: '喜馬拉雅護盾',
+                icon: '🛡️',
+                desc: '開啟防護罩，自動抵擋下一次同格擠退或道具干擾！',
+                needsTarget: false,
+                badge: 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            }
+        };
+        const ITEM_KEYS = Object.keys(ITEM_TYPES);
+
+        const BADGES = {
+            monsoon_sailor:     { icon: '⛵', name: '季風航海家', desc: '在環境背景區答對 2 題', bonus: 100 },
+            culture_ambassador: { icon: '🎭', name: '多元文化大使', desc: '在多元文化區答對 2 題', bonus: 100 },
+            it_tycoon:          { icon: '💻', name: 'IT 科技新貴', desc: '成功使用班加羅爾科技干擾', bonus: 80 },
+            news_master:        { icon: '📰', name: '國際時事通', desc: '在時事新聞題答對 2 題', bonus: 120 },
+            comeback_king:      { icon: '👑', name: '逆轉勝王者', desc: '曾被吹退或答錯倒退後累計答對 3 題', bonus: 150 }
+        };
+
+        const SECRET_MISSIONS = [
+            {
+                text: '累計答對 4 題南亞地理題',
+                target: 4,
+                check: p => p.correct,
+                progress: p => Math.min(100, Math.round((p.correct / 4) * 100))
+            },
+            {
+                text: '成功使用 2 次道具卡干擾或保護自己',
+                target: 2,
+                check: p => p.itemsUsed,
+                progress: p => Math.min(100, Math.round((p.itemsUsed / 2) * 100))
+            },
+            {
+                text: '在經濟轉型區 (51-75格) 答對 2 題',
+                target: 2,
+                check: p => p.stats.z3.correct,
+                progress: p => Math.min(100, Math.round((p.stats.z3.correct / 2) * 100))
+            },
+            {
+                text: '達成一次「2 連對」以上的 Combo',
+                target: 2,
+                check: p => p.maxCombo,
+                progress: p => Math.min(100, Math.round((p.maxCombo / 2) * 100))
+            },
+            {
+                text: '在時事新聞題答對 2 題',
+                target: 2,
+                check: p => p.stats.news.correct,
+                progress: p => Math.min(100, Math.round((p.stats.news.correct / 2) * 100))
+            }
+        ];
+
+        const PLAYER_COLORS = [
+            { name: '藏紅花橘', hex: '#ea580c', bg: 'bg-orange-600' },
+            { name: '孔雀藍',   hex: '#0284c7', bg: 'bg-sky-600' },
+            { name: '印度綠',   hex: '#059669', bg: 'bg-emerald-600' },
+            { name: '皇室紫',   hex: '#7c3aed', bg: 'bg-violet-600' }
+        ];
+
+        const AI_PERSONAS = {
+            scholar: {
+                id: 'scholar', label: '地理學霸', accuracy: 0.80, itemChance: 0.55,
+                desc: '答對率 80%｜搶先衝刺，偏好鎖定領先者', icon: '🎓'
+            },
+            trickster: {
+                id: 'trickster', label: '季風搗蛋鬼', accuracy: 0.65, itemChance: 0.85,
+                desc: '答對率 65%｜熱愛使用干擾道具拖人下水', icon: '😈'
+            },
+            explorer: {
+                id: 'explorer', label: '穩健探險家', accuracy: 0.70, itemChance: 0.65,
+                desc: '答對率 70%｜攻守兼備，擅長保護自己', icon: '🧭'
+            }
+        };
+
+        const AI_CHARACTERS = [
+            { name: '泰姬陵守衛', avatar: '🕌' },
+            { name: '季風行者',   avatar: '🌪️' },
+            { name: '恆河領航員', avatar: '🛶' },
+            { name: '喜馬拉雅雪人', avatar: '🏔️' }
+        ];
+
+        const SOUTH_ASIA_TRIBES = {
+            indo_aryan: {
+                id: 'indo_aryan', name: '寶萊塢星', tribe: '印歐語系族群',
+                bg: '#fff7ed', border: '#fb923c',
+                perk: '連對或文化區答對額外 +20 分；連對 ≥2 時可擲「雙骰子」！',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="34" r="20" fill="#f3c6a5"/><path d="M12 30 Q32 6 52 30 Q48 16 32 16 Q16 16 12 30Z" fill="#2d1b14"/><circle cx="32" cy="24" r="2.2" fill="#e11d48"/><circle cx="25" cy="34" r="2.8" fill="#1e293b"/><circle cx="39" cy="34" r="2.8" fill="#1e293b"/><circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="40" cy="33" r="1" fill="#fff"/><circle cx="20" cy="39" r="3" fill="#fda4af" opacity="0.7"/><circle cx="44" cy="39" r="3" fill="#fda4af" opacity="0.7"/><path d="M27 42 Q32 47 37 42" stroke="#b45309" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M18 52 Q32 46 46 52 L48 64 L16 64 Z" fill="#f97316"/></svg>`
+            },
+            sikh: {
+                id: 'sikh', name: '金廟騎士', tribe: '錫克族群',
+                bg: '#fef9c3', border: '#eab308',
+                perk: '答對題目固定多 +15 分；每逢「剛開始」或「落後最後一名」時可擲「雙骰子」！',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="36" r="19" fill="#e0a97e"/><path d="M11 29 Q12 8 32 8 Q52 8 53 29 Q42 22 32 25 Q22 22 11 29Z" fill="#f59e0b"/><path d="M13 24 Q32 14 51 24" stroke="#b45309" stroke-width="2.5" fill="none"/><path d="M18 41 Q32 58 46 41 Q44 52 32 54 Q20 52 18 41Z" fill="#1f2937"/><circle cx="25" cy="35" r="2.8" fill="#1e293b"/><circle cx="39" cy="35" r="2.8" fill="#1e293b"/><circle cx="26" cy="34" r="1" fill="#fff"/><circle cx="40" cy="34" r="1" fill="#fff"/><path d="M28 43 Q32 46 36 43" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M16 54 Q32 49 48 54 L50 64 L14 64 Z" fill="#0284c7"/></svg>`
+            },
+            sherpa: {
+                id: 'sherpa', name: '雪巴嚮導', tribe: '喜馬拉雅雪巴族',
+                bg: '#e0f2fe', border: '#38bdf8',
+                perk: '環境背景與問題探究區答對 +25 分；位於 1-30 格山區或 76-99 格時 40% 機率擲「雙骰子」！',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="34" r="19" fill="#f1cfb6"/><path d="M12 28 Q32 6 52 28 L52 23 Q32 12 12 23 Z" fill="#0ea5e9"/><circle cx="32" cy="11" r="4" fill="#e0f2fe"/><circle cx="25" cy="34" r="2.8" fill="#1e293b"/><circle cx="39" cy="34" r="2.8" fill="#1e293b"/><circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="40" cy="33" r="1" fill="#fff"/><circle cx="19" cy="39" r="3.5" fill="#fb7185" opacity="0.65"/><circle cx="45" cy="39" r="3.5" fill="#fb7185" opacity="0.65"/><path d="M27 42 Q32 46 37 42" stroke="#9a3412" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M15 52 Q32 46 49 52 L50 64 L14 64 Z" fill="#0369a1"/></svg>`
+            },
+            bengali: {
+                id: 'bengali', name: '三角洲旅人', tribe: '孟加拉族群',
+                bg: '#d1fae5', border: '#10b981',
+                perk: '時事新聞格答對額外 +30 分；踩到「加速格」或「道具格」時下回合可擲「雙骰子」！',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="34" r="19" fill="#d9a173"/><path d="M13 30 Q32 8 51 30 Q47 19 32 18 Q17 19 13 30Z" fill="#1f2937"/><rect x="17" y="16" width="30" height="7" rx="3.5" fill="#059669"/><circle cx="25" cy="34" r="2.8" fill="#1e293b"/><circle cx="39" cy="34" r="2.8" fill="#1e293b"/><circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="40" cy="33" r="1" fill="#fff"/><circle cx="20" cy="39" r="2.8" fill="#fda4af" opacity="0.6"/><circle cx="44" cy="39" r="2.8" fill="#fda4af" opacity="0.6"/><path d="M27 41 Q32 46 37 41" stroke="#7c2d12" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M16 52 Q32 47 48 52 L50 64 L14 64 Z" fill="#047857"/></svg>`
+            },
+            sinhalese: {
+                id: 'sinhalese', name: '茶園少女', tribe: '斯里蘭卡僧伽羅族',
+                bg: '#fce7f3', border: '#f472b6',
+                perk: '多元文化與經濟區答對 +20 分；持有護盾或第 51-75 格經濟區時可擲「雙骰子」！',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="34" r="19" fill="#eab892"/><path d="M11 38 Q12 10 32 10 Q52 10 53 38 Q48 22 32 20 Q16 22 11 38Z" fill="#27272a"/><circle cx="47" cy="22" r="5" fill="#f472b6"/><circle cx="47" cy="22" r="2" fill="#fde047"/><circle cx="25" cy="34" r="2.8" fill="#1e293b"/><circle cx="39" cy="34" r="2.8" fill="#1e293b"/><circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="40" cy="33" r="1" fill="#fff"/><circle cx="20" cy="39" r="3" fill="#f9a8d4" opacity="0.7"/><circle cx="44" cy="39" r="3" fill="#f9a8d4" opacity="0.7"/><path d="M27 42 Q32 46 37 42" stroke="#9d174d" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M16 52 Q32 47 48 52 L50 64 L14 64 Z" fill="#be185d"/></svg>`
+            }
+        };
+        const TRIBE_KEYS = Object.keys(SOUTH_ASIA_TRIBES);
+
+        const STARTING_PERKS = [
+            { label: '🎁 開局隨機道具卡 1 張', apply: p => { const k = ITEM_KEYS[Math.floor(Math.random()*ITEM_KEYS.length)]; p.items.push(k); return `開局道具【${ITEM_TYPES[k].name}】`; } },
+            { label: '🛡️ 開局喜馬拉雅護盾', apply: p => { p.shield = true; return '開局護盾'; } },
+            { label: '💰 開局旅費 +80 分', apply: p => { p.score += 80; return '開局 +80 分'; } },
+            { label: '🚀 開局順風前進至第 4 格', apply: p => { p.pos = 4; return '開局直飛第 4 格'; } }
+        ];
+
+        const CAT_LABELS = {
+            z1: '環境背景 (地Cc-V-1)',
+            z2: '多元文化 (地Cc-V-2)',
+            z3: '經濟轉型 (地Cc-V-3)',
+            z4: '問題探究 (地Cc-V-4)',
+            news: '近年時事探究'
+        };
+
+        let setupSlots = [
+            { type: 'human', name: '玩家 1', colorIdx: 0, persona: 'explorer', aiCharIdx: 0, tribe: 'indo_aryan' },
+            { type: 'ai',    name: '泰姬陵守衛', colorIdx: 1, persona: 'scholar', aiCharIdx: 0, tribe: 'sikh' },
+            { type: 'ai',    name: '季風行者',   colorIdx: 2, persona: 'trickster', aiCharIdx: 1, tribe: 'sherpa' },
+            { type: 'off',   name: '恆河領航員', colorIdx: 3, persona: 'explorer', aiCharIdx: 2, tribe: 'bengali' }
+        ];
+
+        let gameSpeed = 1;
+        let players = [];
+        let currentPlayerIdx = 0;
+        let isRolling = false;
+        let isAnswering = false;
+        let isBusy = false;
+        let questionPool = [];
+        let newsPool = [];
+        let activeQuestion = null;
+        let activeCellType = '';
+        let pendingItemIdx = null;
+        let aiTimerIds = [];
+
+        // ============================================================
+        // 5. 初始化與 UI 建置
+        // ============================================================
+        window.onload = () => {
+            lucide.createIcons();
+            renderNewsDrawer();
+            buildBoard();
+            renderSetupSlots();
+        };
+
+        function toggleGameSpeed() {
+            gameSpeed = gameSpeed === 1 ? 2 : 1;
+            const label = document.getElementById('speed-label');
+            const btn = document.getElementById('speed-toggle-btn');
+            label.textContent = gameSpeed === 2 ? '2x 加速' : '1x 速度';
+            btn.className = gameSpeed === 2
+                ? 'flex items-center gap-1.5 bg-emerald-400 hover:bg-emerald-300 text-slate-900 text-xs md:text-sm font-black px-3 py-2 rounded-xl shadow transition transform active:scale-95'
+                : 'flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-indigoblue text-xs md:text-sm font-black px-3 py-2 rounded-xl shadow transition transform active:scale-95';
+        }
+
+        function delayMs(ms) {
+            return Math.max(80, Math.round(ms / gameSpeed));
+        }
+
+        function clearAiTimers() {
+            aiTimerIds.forEach(id => clearTimeout(id));
+            aiTimerIds = [];
+        }
+
+        function scheduleAi(fn, ms) {
+            const id = setTimeout(fn, delayMs(ms));
+            aiTimerIds.push(id);
+            return id;
+        }
+
+        function addLog(message, style = 'normal') {
+            const logEl = document.getElementById('action-log');
+            if (!logEl) return;
+            if (logEl.querySelector('.italic')) logEl.innerHTML = '';
+
+            const colorMap = {
+                normal: 'bg-slate-50 text-slate-700 border-slate-200',
+                good:   'bg-emerald-50 text-emerald-800 border-emerald-200',
+                bad:    'bg-rose-50 text-rose-800 border-rose-200',
+                item:   'bg-purple-50 text-purple-900 border-purple-200',
+                knock:  'bg-sky-50 text-sky-900 border-sky-300',
+                ai:     'bg-amber-50 text-amber-900 border-amber-200'
+            };
+
+            const entry = document.createElement('div');
+            entry.className = `p-2 rounded-lg border leading-snug font-medium ${colorMap[style] || colorMap.normal}`;
+            entry.innerHTML = message;
+            logEl.prepend(entry);
+
+            while (logEl.children.length > 30) {
+                logEl.removeChild(logEl.lastChild);
+            }
+        }
+
+        function buildBoard() {
+            const container = document.getElementById('board-container');
+            container.innerHTML = '';
+
+            for (let row = 9; row >= 0; row--) {
+                const isEvenRow = row % 2 === 0;
+                for (let col = 0; col < 10; col++) {
+                    const num = isEvenRow
+                        ? row * 10 + col + 1
+                        : row * 10 + (10 - col);
+
+                    const cell = document.createElement('div');
+                    cell.id = `cell-${num}`;
+                    const special = SPECIAL_CELLS[num];
+
+                    let zoneClass = '';
+                    if (special) zoneClass = `zone-${special.type}`;
+                    else if (num <= 25) zoneClass = 'zone-1';
+                    else if (num <= 50) zoneClass = 'zone-2';
+                    else if (num <= 75) zoneClass = 'zone-3';
+                    else zoneClass = 'zone-4';
+
+                    cell.className = `board-cell ${zoneClass} shadow-sm select-none`;
+
+                    const iconHtml = special ? `<span class="text-sm md:text-base leading-none">${special.icon}</span>` : '';
+                    const landmark = LANDMARKS[num] ? `<div class="text-[8px] md:text-[9px] font-bold leading-tight truncate opacity-85">${LANDMARKS[num]}</div>` : (special ? `<div class="text-[8px] md:text-[9px] font-bold leading-tight truncate">${special.label}</div>` : '');
+
+                    cell.innerHTML = `
+                        <div class="flex items-start justify-between w-full">
+                            <span class="font-black leading-none text-[10px] md:text-xs opacity-90">${num}</span>
+                            ${iconHtml}
+                        </div>
+                        <div class="w-full text-center mt-auto">
+                            ${landmark}
+                        </div>
+                        <div id="tokens-${num}" class="absolute inset-0 flex flex-wrap items-center justify-center gap-0.5 pointer-events-none p-0.5 z-10"></div>
+                    `;
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function renderNewsDrawer() {
+            const list = document.getElementById('news-list');
+            list.innerHTML = NEWS_DATA.map(item => `
+                <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 hover:border-rose-300 transition">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${item.date}</span>
+                        <span class="text-[11px] font-bold text-slate-500">${item.tag}</span>
+                    </div>
+                    <h3 class="font-black text-slate-800 text-sm mb-1">${item.title}</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">${item.summary}</p>
+                </article>
+            `).join('');
+        }
+
+        function openNewsDrawer() {
+            document.getElementById('news-drawer-backdrop').classList.remove('hidden');
+            document.getElementById('news-drawer').classList.remove('translate-x-full');
+        }
+        function closeNewsDrawer() {
+            document.getElementById('news-drawer-backdrop').classList.add('hidden');
+            document.getElementById('news-drawer').classList.add('translate-x-full');
+        }
+
+        // ============================================================
+        // 6. 玩家設定與開始遊戲
+        // ============================================================
+        function openSetupModal() {
+            clearAiTimers();
+            isRolling = false;
+            isAnswering = false;
+            isBusy = false;
+            document.getElementById('quiz-modal').classList.add('hidden');
+            document.getElementById('quiz-modal').classList.remove('flex');
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('victory-modal').classList.remove('flex');
+            document.getElementById('setup-modal').classList.remove('hidden');
+            document.getElementById('setup-modal').classList.add('flex');
+            renderSetupSlots();
+        }
+
+        function setSlotType(idx, type) {
+            setupSlots[idx].type = type;
+            if (type === 'ai') {
+                const char = AI_CHARACTERS[idx % AI_CHARACTERS.length];
+                setupSlots[idx].name = char.name;
+                setupSlots[idx].aiCharIdx = idx % AI_CHARACTERS.length;
+            } else if (type === 'human' && AI_CHARACTERS.some(c => c.name === setupSlots[idx].name)) {
+                setupSlots[idx].name = `玩家 ${idx + 1}`;
+            }
+            renderSetupSlots();
+        }
+
+        function setSlotPersona(idx, personaKey) {
+            setupSlots[idx].persona = personaKey;
+            renderSetupSlots();
+        }
+
+        function setSlotName(idx, val) {
+            setupSlots[idx].name = val;
+        }
+
+        function setSlotTribe(idx, tribeKey) {
+            setupSlots[idx].tribe = tribeKey;
+            renderSetupSlots();
+        }
+
+        function renderSetupSlots() {
+            const container = document.getElementById('setup-slots-container');
+            const activeHumans = setupSlots.filter(s => s.type === 'human').length;
+            const activeAis = setupSlots.filter(s => s.type === 'ai').length;
+            const total = activeHumans + activeAis;
+
+            document.getElementById('setup-summary-badge').textContent = `共 ${total} 人（${activeHumans} 真人 + ${activeAis} AI）`;
+
+            container.innerHTML = setupSlots.map((slot, idx) => {
+                const c = PLAYER_COLORS[slot.colorIdx];
+                const tribe = SOUTH_ASIA_TRIBES[slot.tribe || 'indo_aryan'];
+                const isOff = slot.type === 'off';
+
+                return `
+                <div class="rounded-2xl border-2 p-3 transition ${isOff ? 'border-slate-200 bg-slate-50 opacity-70' : slot.type === 'ai' ? 'border-indigo-300 bg-indigo-50/40' : 'border-teal-300 bg-teal-50/30'}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center shadow border-2 border-white shrink-0" style="background:${tribe.bg}; border-color:${c.hex}">
+                                ${tribe.svg}
+                            </span>
+                            <div>
+                                <div class="font-black text-sm text-slate-800 leading-tight">欄位 ${idx + 1} <span class="text-[10px] font-bold text-slate-400">(${c.name})</span></div>
+                                ${!isOff ? `<div class="text-[10px] font-bold text-amber-700">${tribe.tribe}・${tribe.name}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex bg-white rounded-xl p-0.5 border border-slate-200 shadow-sm text-xs font-bold">
+                            <button type="button" onclick="setSlotType(${idx}, 'off')" class="px-2.5 py-1 rounded-lg transition ${slot.type === 'off' ? 'bg-slate-600 text-white' : 'text-slate-500 hover:bg-slate-100'}">關閉</button>
+                            <button type="button" onclick="setSlotType(${idx}, 'human')" class="px-2.5 py-1 rounded-lg transition ${slot.type === 'human' ? 'bg-teal-600 text-white' : 'text-slate-500 hover:bg-slate-100'}">真人</button>
+                            <button type="button" onclick="setSlotType(${idx}, 'ai')" class="px-2.5 py-1 rounded-lg transition ${slot.type === 'ai' ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-100'}">AI 電腦</button>
+                        </div>
+                    </div>
+
+                    ${!isOff ? `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-400 shrink-0">${slot.type === 'ai' ? 'AI 名稱' : '玩家名稱'}</span>
+                            <input type="text" value="${slot.name}" oninput="setSlotName(${idx}, this.value)" maxlength="10" class="flex-1 text-sm font-bold text-slate-800 bg-transparent outline-none" placeholder="輸入名稱">
+                        </div>
+                        ${slot.type === 'ai' ? `
+                        <select onchange="setSlotPersona(${idx}, this.value)" class="bg-white px-2.5 py-1.5 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-900 outline-none">
+                            ${Object.values(AI_PERSONAS).map(p => `
+                                <option value="${p.id}" ${slot.persona === p.id ? 'selected' : ''}>${p.icon} ${p.label}（${Math.round(p.accuracy*100)}%答對率）</option>
+                            `).join('')}
+                        </select>
+                        ` : `
+                        <div class="flex items-center text-[11px] font-semibold text-teal-700 px-2">
+                            ✨ 開局將隨機獲得 1 項種族幸運優勢
+                        </div>
+                        `}
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-slate-200/70">
+                        <div class="text-[10px] font-black text-slate-500 mb-1">選擇南亞種族人物（含得分與雙骰子天賦）：</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${TRIBE_KEYS.map(tk => {
+                                const tr = SOUTH_ASIA_TRIBES[tk];
+                                const selected = (slot.tribe || 'indo_aryan') === tk;
+                                return `
+                                <button type="button" onclick="setSlotTribe(${idx}, '${tk}')" class="flex items-center gap-1 px-2 py-1 rounded-xl border-2 text-[10px] font-bold transition ${selected ? 'border-amber-500 bg-amber-50 text-slate-900 shadow-sm scale-105' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'}" title="${tr.perk}">
+                                    <span class="w-5 h-5 rounded-full overflow-hidden inline-block border border-white shadow-xs" style="background:${tr.bg}">${tr.svg}</span>
+                                    <span>${tr.name}</span>
+                                </button>`;
+                            }).join('')}
+                        </div>
+                        <div class="text-[10px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2 py-1 mt-1.5 font-medium">
+                            🌟 <strong>${tribe.name}天賦：</strong>${tribe.perk}
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function resetQuestionPools() {
+            questionPool = shuffleArray(QUESTION_BANK.filter(q => q.cat !== 'news'));
+            newsPool = shuffleArray(QUESTION_BANK.filter(q => q.cat === 'news'));
+            updateDeckCounter();
+        }
+
+        function updateTurnBadge() {
+            const badge = document.getElementById('turn-badge');
+            if (!badge || players.length === 0) return;
+            const p = players[currentPlayerIdx];
+            badge.textContent = p.isAI ? `🤖 ${p.name} (AI)` : `👤 ${p.name}`;
+            badge.style.backgroundColor = p.color;
+        }
+
+        function startGame() {
+            const activeSlots = setupSlots.filter(s => s.type !== 'off');
+            const errEl = document.getElementById('setup-error');
+            if (activeSlots.length < 1) {
+                errEl.textContent = '請至少開啟 1 位真人玩家或 AI 電腦！';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            clearAiTimers();
+
+            players = activeSlots.map((slot, i) => {
+                const c = PLAYER_COLORS[slot.colorIdx];
+                const aiChar = AI_CHARACTERS[slot.aiCharIdx % AI_CHARACTERS.length];
+                const randomMission = SECRET_MISSIONS[Math.floor(Math.random() * SECRET_MISSIONS.length)];
+                const tribe = SOUTH_ASIA_TRIBES[slot.tribe || 'indo_aryan'];
+                const pObj = {
+                    id: i,
+                    name: slot.name.trim() || (slot.type === 'ai' ? aiChar.name : `玩家 ${i+1}`),
+                    isAI: slot.type === 'ai',
+                    persona: slot.type === 'ai' ? AI_PERSONAS[slot.persona] : null,
+                    avatar: slot.type === 'ai' ? aiChar.avatar : '',
+                    tribe: tribe,
+                    color: c.hex,
+                    pos: 1,
+                    score: 0,
+                    correct: 0,
+                    wrong: 0,
+                    items: [],
+                    shield: false,
+                    skipTurns: 0,
+                    bonusDoubleDice: false,
+                    combo: 0,
+                    maxCombo: 0,
+                    badges: [],
+                    mission: randomMission,
+                    missionDone: false,
+                    itemsUsed: 0,
+                    wasSetBack: false,
+                    wrongNotes: [],
+                    stats: {
+                        z1: { correct: 0, total: 0 },
+                        z2: { correct: 0, total: 0 },
+                        z3: { correct: 0, total: 0 },
+                        z4: { correct: 0, total: 0 },
+                        news: { correct: 0, total: 0 }
+                    }
+                };
+                const perk = STARTING_PERKS[Math.floor(Math.random() * STARTING_PERKS.length)];
+                pObj.startingPerkText = perk.apply(pObj);
+                return pObj;
+            });
+
+            currentPlayerIdx = 0;
+            isRolling = false;
+            isAnswering = false;
+            isBusy = false;
+
+            document.getElementById('action-log').innerHTML = '';
+            addLog(`🚀 比賽開始！共有 <strong>${players.length}</strong> 位參賽者加入南亞 100 格探險！`, 'good');
+            players.forEach(p => {
+                addLog(`✨ <strong>${p.name}</strong>（${p.tribe.name}）獲得隨機開局優勢：<strong>${p.startingPerkText}</strong>！`, 'item');
+            });
+
+            resetQuestionPools();
+
+            document.getElementById('setup-modal').classList.add('hidden');
+            document.getElementById('setup-modal').classList.remove('flex');
+            document.getElementById('dice-display').textContent = '🎲';
+            document.getElementById('dice-display-2').classList.add('hidden');
+
+            beginCurrentTurn();
+        }
+
+        function updateDeckCounter() {
+            const totalLeft = questionPool.length + newsPool.length;
+            const counterEl = document.getElementById('deck-counter');
+            if (counterEl) counterEl.textContent = `題庫剩餘：${totalLeft} 題`;
+        }
+
+        // ============================================================
+        // 7. 渲染棋子、玩家狀態欄、道具、徽章與秘密任務
+        // ============================================================
+        function renderTokens() {
+            for (let i = 1; i <= 100; i++) {
+                const container = document.getElementById(`tokens-${i}`);
+                if (container) container.innerHTML = '';
+            }
+            players.forEach((p, idx) => {
+                const container = document.getElementById(`tokens-${p.pos}`);
+                if (!container) return;
+                const token = document.createElement('div');
+                const isCurrent = idx === currentPlayerIdx;
+                token.className = `player-token w-5 h-5 md:w-6 md:h-6 rounded-full overflow-hidden flex items-center justify-center ${isCurrent ? 'ring-2 ring-amber-300 scale-115 z-20' : 'opacity-95'} ${p.combo >= 3 ? 'combo-glow' : ''}`;
+                token.style.backgroundColor = p.tribe ? p.tribe.bg : p.color;
+                token.style.borderColor = p.color;
+                token.title = `${p.name}（${p.tribe ? p.tribe.name : ''}｜第 ${p.pos} 格）${p.combo >= 5 ? '｜🔥 5連對得分2x！' : p.combo >= 2 ? `｜連對 x${p.combo}` : ''}`;
+                token.innerHTML = p.tribe ? p.tribe.svg : (p.isAI ? p.avatar : (idx + 1));
+                container.appendChild(token);
+            });
+        }
+
+        function renderPlayersPanel() {
+            const panel = document.getElementById('players-panel');
+            if (!panel) return;
+            panel.innerHTML = players.map((p, idx) => {
+                const isCurrent = idx === currentPlayerIdx;
+                const statusBadges = [];
+                if (p.shield) statusBadges.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black">🛡️ 護盾</span>`);
+                if (p.skipTurns > 0) statusBadges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-black">⚡ 暫停${p.skipTurns}</span>`);
+                if (p.combo >= 5) statusBadges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-black animate-pulse">🔥 ${p.combo}連對 2x</span>`);
+                else if (p.combo >= 2) statusBadges.push(`<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-400 text-[10px] font-black">🔥 ${p.combo}連對</span>`);
+                const itemsHtml = p.items.map(key => `<span class="text-xs" title="${ITEM_TYPES[key].name}">${ITEM_TYPES[key].icon}</span>`).join('');
+                const earnedBadgesHtml = p.badges.map(bId => `<span class="text-xs" title="${BADGES[bId].name}：${BADGES[bId].desc}">${BADGES[bId].icon}</span>`).join('');
+
+                return `
+                <div class="p-2.5 rounded-xl border-2 transition ${isCurrent ? 'border-amber-400 bg-amber-50/70 shadow-md' : 'border-slate-200 bg-slate-50/60'}">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center shrink-0 border-2 shadow-sm ${p.combo >= 3 ? 'combo-glow' : ''}" style="background:${p.tribe ? p.tribe.bg : p.color}; border-color:${p.color}">
+                                ${p.tribe ? p.tribe.svg : (p.isAI ? p.avatar : (idx + 1))}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="font-black text-xs text-slate-800 truncate flex items-center gap-1">
+                                    <span>${p.name}</span>
+                                    ${p.isAI ? `<span class="px-1 py-0.2 rounded bg-indigo-100 text-indigo-700 text-[9px] font-bold">AI</span>` : ''}
+                                </div>
+                                <div class="text-[10px] text-slate-500 font-semibold">
+                                    第 <strong class="text-slate-800">${p.pos}</strong> 格｜${p.score} 分｜<span class="text-amber-700">${p.tribe ? p.tribe.name : ''}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end gap-0.5 shrink-0">
+                            <div class="flex items-center gap-1">${statusBadges.join('')}</div>
+                            <div class="text-[10px] text-slate-400 font-bold">對${p.correct}/錯${p.wrong}</div>
+                        </div>
+                    </div>
+                    ${p.items.length > 0 ? `<div class="mt-1.5 pt-1.5 border-t border-slate-200/70 flex items-center gap-1 text-[10px] text-purple-800 font-bold"><span>道具：</span>${itemsHtml}</div>` : ''}
+                    ${p.badges.length > 0 ? `<div class="mt-1 flex items-center gap-1 text-[10px] text-amber-800 font-bold"><span>徽章：</span>${earnedBadgesHtml}</div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function renderTurnItemsBar() {
+            const bar = document.getElementById('turn-items-bar');
+            const list = document.getElementById('turn-items-list');
+            if (!bar || !list || players.length === 0) return;
+
+            const p = players[currentPlayerIdx];
+            if (p.isAI || p.items.length === 0 || isRolling || isAnswering) {
+                bar.classList.add('hidden');
+            } else {
+                bar.classList.remove('hidden');
+                list.innerHTML = p.items.map((key, idx) => {
+                    const item = ITEM_TYPES[key];
+                    return `
+                    <button type="button" onclick="usePlayerItem(${idx})" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-black transition transform active:scale-95 shadow-sm hover:opacity-90 ${item.badge}" title="${item.desc}">
+                        <span>${item.icon}</span>
+                        <span>${item.name}</span>
+                    </button>`;
+                }).join('');
+            }
+
+            renderTurnMissionBar();
+        }
+
+        function renderTurnMissionBar() {
+            const bar = document.getElementById('turn-mission-bar');
+            if (!bar || players.length === 0) return;
+            const p = players[currentPlayerIdx];
+            if (p.isAI) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            document.getElementById('turn-mission-text').textContent = p.mission.text;
+            const pct = p.missionDone ? 100 : p.mission.progress(p);
+            document.getElementById('turn-mission-progress').style.width = `${pct}%`;
+            const badge = document.getElementById('mission-status-badge');
+            if (p.missionDone) {
+                badge.textContent = '✅ 已達成！';
+                badge.className = 'text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-900';
+            } else {
+                badge.textContent = `進度 ${pct}%`;
+                badge.className = 'text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-200 text-amber-900';
+            }
+        }
+
+        function checkBadgesAndMission(player) {
+            const grantBadge = (bId) => {
+                if (player.badges.includes(bId)) return;
+                player.badges.push(bId);
+                const b = BADGES[bId];
+                player.score += b.bonus;
+                addLog(`🏅 <strong>${player.name}</strong> 解鎖徽章【${b.icon} ${b.name}】，額外獲得 <strong>+${b.bonus} 分</strong>！`, 'good');
+            };
+
+            if (player.stats.z1.correct >= 2) grantBadge('monsoon_sailor');
+            if (player.stats.z2.correct >= 2) grantBadge('culture_ambassador');
+            if (player.stats.news.correct >= 2) grantBadge('news_master');
+            if (player.wasSetBack && player.correct >= 3) grantBadge('comeback_king');
+
+            if (!player.missionDone && player.mission.check(player) >= player.mission.target) {
+                player.missionDone = true;
+                player.score += 300;
+                addLog(`🎯 <strong>${player.name}</strong> 達成專屬秘密任務【${player.mission.text}】，獲得巨大獎勵 <strong>+300 分</strong>！`, 'good');
+            }
+        }
+
+        function grantRandomItem(player, sourceLabel = '補給') {
+            if (!player || player.items.length >= 3) return null;
+            const key = ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)];
+            player.items.push(key);
+            const item = ITEM_TYPES[key];
+            addLog(`🎁 <strong>${player.name}</strong> 從「${sourceLabel}」獲得道具【${item.icon} ${item.name}】！`, 'item');
+            checkBadgesAndMission(player);
+            return key;
+        }
+
+        function usePlayerItem(itemIdx) {
+            if (isRolling || isAnswering) return;
+            const user = players[currentPlayerIdx];
+            if (!user || user.isAI || !user.items[itemIdx]) return;
+
+            const key = user.items[itemIdx];
+            const item = ITEM_TYPES[key];
+
+            if (!item.needsTarget) {
+                executeItemEffect(user, null, itemIdx);
+                return;
+            }
+
+            let candidates = players.filter(p => p.id !== user.id);
+            if (key === 'kashmir_swap') {
+                candidates = candidates.filter(p => p.pos > user.pos);
+            }
+            if (candidates.length === 0) {
+                document.getElementById('status-message').textContent = key === 'kashmir_swap'
+                    ? '目前沒有比你更前面的對手可以交換！'
+                    : '目前沒有其他對手可供使用！';
+                return;
+            }
+
+            pendingItemIdx = itemIdx;
+            document.getElementById('item-modal-icon').textContent = item.icon;
+            document.getElementById('item-modal-title').textContent = `使用：${item.name}`;
+            document.getElementById('item-modal-desc').textContent = item.desc;
+
+            const list = document.getElementById('item-target-list');
+            list.innerHTML = candidates.map(t => `
+                <button type="button" onclick="confirmItemTarget(${t.id})" class="w-full flex items-center justify-between p-3 rounded-xl border-2 border-slate-200 hover:border-purple-500 hover:bg-purple-50 transition font-bold text-slate-800">
+                    <span class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-black" style="background:${t.tribe ? t.tribe.bg : t.color}">${t.tribe ? t.tribe.svg : (t.isAI ? t.avatar : (t.id + 1))}</span>
+                        <span>${t.name}</span>
+                        ${t.shield ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">🛡️ 護盾</span>' : ''}
+                    </span>
+                    <span class="text-xs text-slate-500">第 ${t.pos} 格</span>
+                </button>
+            `).join('');
+
+            const modal = document.getElementById('item-target-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function confirmItemTarget(targetId) {
+            const user = players[currentPlayerIdx];
+            const target = players.find(p => p.id === targetId);
+            const idx = pendingItemIdx;
+            closeItemModal();
+            if (user && target && idx !== null) {
+                executeItemEffect(user, target, idx);
+            }
+        }
+
+        function closeItemModal() {
+            pendingItemIdx = null;
+            const modal = document.getElementById('item-target-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeItemEffect(user, target, itemIdx) {
+            const key = user.items.splice(itemIdx, 1)[0];
+            const item = ITEM_TYPES[key];
+            user.itemsUsed += 1;
+
+            if (key === 'himalaya_shield') {
+                user.shield = true;
+                addLog(`🛡️ <strong>${user.name}</strong> 啟動了【喜馬拉雅護盾】，將抵擋下次干擾！`, 'good');
+                document.getElementById('status-message').textContent = `「${user.name}」開啟了喜馬拉雅護盾！`;
+            } else if (target) {
+                if (target.shield) {
+                    target.shield = false;
+                    addLog(`🛡️ <strong>${target.name}</strong> 的【喜馬拉雅護盾】成功擋下了 <strong>${user.name}</strong> 的【${item.name}】！`, 'good');
+                    document.getElementById('status-message').textContent = `「${target.name}」的護盾擋下了干擾！`;
+                } else if (key === 'monsoon_push') {
+                    const oldPos = target.pos;
+                    target.pos = Math.max(1, target.pos - 3);
+                    target.wasSetBack = true;
+                    addLog(`💨 <strong>${user.name}</strong> 對 <strong>${target.name}</strong> 使用【西南季風吹送】，將其吹退 3 格（${oldPos}→${target.pos}）！`, 'item');
+                    document.getElementById('status-message').textContent = `「${user.name}」吹退了「${target.name}」3 格！`;
+                } else if (key === 'tech_jam') {
+                    target.skipTurns += 1;
+                    if (!user.badges.includes('it_tycoon')) {
+                        user.badges.push('it_tycoon');
+                        user.score += BADGES.it_tycoon.bonus;
+                        addLog(`🏅 <strong>${user.name}</strong> 解鎖徽章【${BADGES.it_tycoon.icon} ${BADGES.it_tycoon.name}】+${BADGES.it_tycoon.bonus} 分！`, 'good');
+                    }
+                    addLog(`⚡ <strong>${user.name}</strong> 對 <strong>${target.name}</strong> 使用【班加羅爾科技干擾】，使其下回合暫停一次！`, 'item');
+                    document.getElementById('status-message').textContent = `「${target.name}」遭到科技干擾，下回合暫停！`;
+                } else if (key === 'kashmir_swap') {
+                    const uPos = user.pos;
+                    const tPos = target.pos;
+                    user.pos = tPos;
+                    target.pos = uPos;
+                    target.wasSetBack = true;
+                    addLog(`🔄 <strong>${user.name}</strong> 對 <strong>${target.name}</strong> 使用【喀什米爾交換卡】，雙方互換位置（${uPos} ↔ ${tPos}）！`, 'item');
+                    document.getElementById('status-message').textContent = `「${user.name}」與「${target.name}」互換了位置！`;
+                }
+            }
+
+            checkBadgesAndMission(user);
+            renderTokens();
+            renderPlayersPanel();
+            renderTurnItemsBar();
+        }
+
+        // ============================================================
+        // 8. 回合控制、AI 決策、雙骰子動畫與移動
+        // ============================================================
+        function beginCurrentTurn() {
+            const p = players[currentPlayerIdx];
+            updateTurnBadge();
+            renderTokens();
+            renderPlayersPanel();
+            renderTurnItemsBar();
+
+            const rollBtn = document.getElementById('roll-btn');
+            const statusMsg = document.getElementById('status-message');
+
+            if (p.skipTurns > 0) {
+                p.skipTurns--;
+                rollBtn.disabled = true;
+                statusMsg.textContent = `⚡ 「${p.name}」遭到干擾，本回合暫停行動！`;
+                addLog(`⏸️ <strong>${p.name}</strong> 因科技干擾暫停一回合。`, 'bad');
+                renderPlayersPanel();
+                scheduleAi(() => {
+                    currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+                    beginCurrentTurn();
+                }, 1100);
+                return;
+            }
+
+            if (p.isAI) {
+                rollBtn.disabled = true;
+                statusMsg.textContent = `🤖 AI「${p.name}」正在思考戰術...`;
+                scheduleAi(() => {
+                    maybeAiUseItem(p);
+                    scheduleAi(() => rollDice(), 650);
+                }, 800);
+            } else {
+                rollBtn.disabled = false;
+                statusMsg.textContent = `輪到「${p.name}」，可先使用道具或直接擲骰子前進！`;
+            }
+        }
+
+        function maybeAiUseItem(aiPlayer) {
+            if (aiPlayer.items.length === 0) return;
+            if (Math.random() > aiPlayer.persona.itemChance) return;
+
+            const others = players.filter(p => p.id !== aiPlayer.id);
+            if (others.length === 0) return;
+
+            for (let i = 0; i < aiPlayer.items.length; i++) {
+                const key = aiPlayer.items[i];
+                if (key === 'himalaya_shield' && !aiPlayer.shield) {
+                    executeItemEffect(aiPlayer, null, i);
+                    return;
+                }
+                if (key === 'kashmir_swap') {
+                    const ahead = others.filter(o => o.pos > aiPlayer.pos).sort((a, b) => b.pos - a.pos);
+                    if (ahead.length > 0 && ahead[0].pos - aiPlayer.pos >= 6) {
+                        executeItemEffect(aiPlayer, ahead[0], i);
+                        return;
+                    }
+                }
+                if (key === 'monsoon_push' || key === 'tech_jam') {
+                    const leader = [...others].sort((a, b) => b.pos - a.pos)[0];
+                    if (leader) {
+                        executeItemEffect(aiPlayer, leader, i);
+                        return;
+                    }
+                }
+            }
+        }
+
+        function canUseDoubleDice(player) {
+            if (!player || !player.tribe) return { ok: false };
+            const tid = player.tribe.id;
+            const minPos = Math.min(...players.map(p => p.pos));
+            if (player.bonusDoubleDice) {
+                player.bonusDoubleDice = false;
+                return { ok: true, reason: '特殊格獎勵' };
+            }
+            if (tid === 'indo_aryan' && player.combo >= 2) return { ok: true, reason: '連對 ≥2 天賦' };
+            if (tid === 'sikh' && (player.pos === 1 || (players.length > 1 && player.pos === minPos))) return { ok: true, reason: '落後衝刺天賦' };
+            if (tid === 'sherpa' && (player.pos <= 30 || player.pos >= 76) && Math.random() < 0.4) return { ok: true, reason: '山區越野天賦' };
+            if (tid === 'sinhalese' && (player.shield || (player.pos >= 51 && player.pos <= 75))) return { ok: true, reason: '經濟區／護盾天賦' };
+            return { ok: false };
+        }
+
+        function rollDice() {
+            if (isRolling || isAnswering) return;
+            const player = players[currentPlayerIdx];
+            if (!player) return;
+
+            isRolling = true;
+            document.getElementById('roll-btn').disabled = true;
+            document.getElementById('turn-items-bar').classList.add('hidden');
+            const diceEl = document.getElementById('dice-display');
+            const diceEl2 = document.getElementById('dice-display-2');
+            const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+            const doubleCheck = canUseDoubleDice(player);
+            const useTwo = doubleCheck.ok;
+            diceEl.classList.remove('dice-landed');
+            diceEl.classList.add('dice-tumbling');
+            if (useTwo) {
+                diceEl2.classList.remove('hidden', 'dice-landed');
+                diceEl2.classList.add('dice-tumbling');
+            } else {
+                diceEl2.classList.add('hidden');
+            }
+
+            let ticks = 0;
+            const spinTimer = setInterval(() => {
+                diceEl.textContent = diceFaces[Math.floor(Math.random() * 6)];
+                if (useTwo) diceEl2.textContent = diceFaces[Math.floor(Math.random() * 6)];
+                ticks++;
+                if (ticks >= (gameSpeed === 2 ? 7 : 12)) {
+                    clearInterval(spinTimer);
+                    const r1 = Math.floor(Math.random() * 6) + 1;
+                    const r2 = useTwo ? Math.floor(Math.random() * 6) + 1 : 0;
+                    const totalSteps = r1 + r2;
+
+                    diceEl.classList.remove('dice-tumbling');
+                    diceEl.classList.add('dice-landed');
+                    diceEl.textContent = diceFaces[r1 - 1];
+
+                    if (useTwo) {
+                        diceEl2.classList.remove('dice-tumbling');
+                        diceEl2.classList.add('dice-landed');
+                        diceEl2.textContent = diceFaces[r2 - 1];
+                        document.getElementById('status-message').textContent = `🎲🎲 【${doubleCheck.reason}】「${player.name}」雙骰擲出 ${r1}+${r2}=${totalSteps} 點！`;
+                        addLog(`🎲🎲 <strong>${player.name}</strong> 觸發「${doubleCheck.reason}」，雙骰擲出 <strong>${r1}+${r2}=${totalSteps}</strong> 點！`, 'item');
+                    } else {
+                        document.getElementById('status-message').textContent = `「${player.name}」擲出了 ${totalSteps} 點！正在移動...`;
+                        addLog(`🎲 <strong>${player.name}</strong> 擲出 <strong>${totalSteps}</strong> 點。`, player.isAI ? 'ai' : 'normal');
+                    }
+                    movePlayerStepByStep(player, totalSteps);
+                }
+            }, delayMs(70));
+        }
+
+        function handleSameCellKnockback(mover) {
+            const victims = players.filter(p => p.id !== mover.id && p.pos === mover.pos && mover.pos > 1 && mover.pos < 100);
+            if (victims.length === 0) return;
+
+            victims.forEach(v => {
+                if (v.shield) {
+                    v.shield = false;
+                    addLog(`🛡️ <strong>${v.name}</strong> 的【喜馬拉雅護盾】擋下了 <strong>${mover.name}</strong> 的同格擠退！`, 'good');
+                } else {
+                    const oldPos = v.pos;
+                    v.pos = Math.max(1, v.pos - 2);
+                    v.wasSetBack = true;
+                    addLog(`💨 同格季風擠退！<strong>${mover.name}</strong> 停在第 ${oldPos} 格，將 <strong>${v.name}</strong> 往後吹退 2 格（→第 ${v.pos} 格）！`, 'knock');
+                }
+            });
+            renderTokens();
+            renderPlayersPanel();
+        }
+
+        function movePlayerStepByStep(player, steps) {
+            let moved = 0;
+            const stepTimer = setInterval(() => {
+                if (player.pos < 100) {
+                    player.pos++;
+                    renderTokens();
+                    renderPlayersPanel();
+                }
+                moved++;
+                if (moved >= steps || player.pos >= 100) {
+                    clearInterval(stepTimer);
+                    isRolling = false;
+                    if (player.pos >= 100) {
+                        triggerVictory(player);
+                    } else {
+                        handleSameCellKnockback(player);
+                        const special = SPECIAL_CELLS[player.pos];
+                        if (special && special.type === 'item') {
+                            grantRandomItem(player, '道具補給格');
+                            if (player.tribe && player.tribe.id === 'bengali') player.bonusDoubleDice = true;
+                        }
+                        if (special && special.type === 'boost' && player.tribe && player.tribe.id === 'bengali') {
+                            player.bonusDoubleDice = true;
+                        }
+                        triggerQuizForCell(player.pos);
+                    }
+                }
+            }, delayMs(210));
+        }
+
+        // ============================================================
+        // 9. 觸發對應格子題目與作答判定
+        // ============================================================
+        function getQuestionForCell(cellNum) {
+            const special = SPECIAL_CELLS[cellNum];
+            if (special && special.type === 'news') {
+                if (newsPool.length === 0) newsPool = shuffleArray(QUESTION_BANK.filter(q => q.cat === 'news'));
+                return { q: newsPool.pop(), isNews: true };
+            }
+
+            let targetCat = 'z1';
+            if (cellNum > 25 && cellNum <= 50) targetCat = 'z2';
+            else if (cellNum > 50 && cellNum <= 75) targetCat = 'z3';
+            else if (cellNum > 75) targetCat = 'z4';
+
+            if (questionPool.length === 0) {
+                questionPool = shuffleArray(QUESTION_BANK.filter(q => q.cat !== 'news'));
+            }
+
+            const idx = questionPool.findIndex(item => item.cat === targetCat);
+            if (idx !== -1) {
+                return { q: questionPool.splice(idx, 1)[0], isNews: false };
+            }
+            return { q: questionPool.pop(), isNews: false };
+        }
+
+        function triggerQuizForCell(cellNum) {
+            isAnswering = true;
+            const player = players[currentPlayerIdx];
+            const special = SPECIAL_CELLS[cellNum];
+            activeCellType = special ? special.type : 'normal';
+
+            let isReviewQuestion = false;
+            let q, isNews;
+            if ((!special || special.type === 'normal') && player.wrongNotes.length > 0 && Math.random() < 0.35) {
+                const reviewIdx = Math.floor(Math.random() * player.wrongNotes.length);
+                q = player.wrongNotes[reviewIdx];
+                isNews = q.cat === 'news';
+                isReviewQuestion = true;
+            } else {
+                const drawn = getQuestionForCell(cellNum);
+                q = drawn.q;
+                isNews = drawn.isNews;
+            }
+
+            activeQuestion = { ...q, isReview: isReviewQuestion };
+            updateDeckCounter();
+
+            const modal = document.getElementById('quiz-modal');
+            const header = document.getElementById('quiz-header');
+            document.getElementById('quiz-cell-num').textContent = `第 ${cellNum} 格`;
+            document.getElementById('quiz-tag').textContent = isReviewQuestion
+                ? '🔁 錯題複習挑戰 (+150分)'
+                : (isNews ? '⚡ ' + q.zone : q.zone);
+            document.getElementById('quiz-player-indicator').textContent = player.isAI
+                ? `🤖 AI 直播答題：${player.name}（思考中...）`
+                : `作答者：${player.name}`;
+            document.getElementById('quiz-question').textContent = q.q;
+
+            if (isReviewQuestion) header.className = 'p-4 md:p-5 text-white flex items-center justify-between bg-teal-700';
+            else if (isNews) header.className = 'p-4 md:p-5 text-white flex items-center justify-between bg-rose-700';
+            else if (activeCellType === 'boost') header.className = 'p-4 md:p-5 text-white flex items-center justify-between bg-emerald-700';
+            else if (activeCellType === 'item') header.className = 'p-4 md:p-5 text-white flex items-center justify-between bg-purple-700';
+            else if (activeCellType === 'hazard') header.className = 'p-4 md:p-5 text-white flex items-center justify-between bg-slate-700';
+            else header.className = 'p-4 md:p-5 text-white flex items-center justify-between bg-indigoblue';
+
+            const optsDiv = document.getElementById('quiz-options');
+            optsDiv.innerHTML = q.opts.map((opt, idx) => `
+                <button ${player.isAI ? 'disabled' : `onclick="submitAnswer(${idx})"`} class="opt-btn w-full text-left p-3.5 rounded-xl border-2 border-slate-200 ${player.isAI ? 'opacity-90 cursor-default' : 'hover:border-indigoblue hover:bg-sky-50'} font-bold text-slate-700 text-sm md:text-base transition flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center font-black shrink-0">${['A','B','C','D'][idx]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('penalty-box').classList.add('hidden');
+            document.getElementById('quiz-continue-btn').classList.add('hidden');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (player.isAI) {
+                scheduleAi(() => {
+                    const willCorrect = Math.random() < player.persona.accuracy;
+                    let chosenIdx = q.ans;
+                    if (!willCorrect) {
+                        const wrongChoices = [0, 1, 2, 3].filter(i => i !== q.ans);
+                        chosenIdx = wrongChoices[Math.floor(Math.random() * wrongChoices.length)];
+                    }
+                    document.getElementById('quiz-player-indicator').textContent = `🤖 AI ${player.name} 已作答！`;
+                    submitAnswer(chosenIdx);
+                }, 1100);
+            }
+        }
+
+        function submitAnswer(selectedIdx) {
+            const player = players[currentPlayerIdx];
+            const isCorrect = selectedIdx === activeQuestion.ans;
+            const buttons = document.querySelectorAll('.opt-btn');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === activeQuestion.ans) {
+                    btn.className = 'opt-btn w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 font-bold text-emerald-900 text-sm md:text-base flex items-center gap-3';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'opt-btn w-full text-left p-3.5 rounded-xl border-2 border-rose-500 bg-rose-50 font-bold text-rose-900 text-sm md:text-base flex items-center gap-3';
+                } else {
+                    btn.className = 'opt-btn w-full text-left p-3.5 rounded-xl border-2 border-slate-100 bg-slate-50 font-medium text-slate-400 text-sm md:text-base flex items-center gap-3 opacity-70';
+                }
+            });
+
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const penaltyBox = document.getElementById('penalty-box');
+            const continueBtn = document.getElementById('quiz-continue-btn');
+
+            document.getElementById('feedback-explanation').textContent = activeQuestion.exp;
+            feedbackBox.classList.remove('hidden');
+
+            const catKey = activeQuestion.cat || 'z1';
+            if (player.stats[catKey]) player.stats[catKey].total += 1;
+
+            if (isCorrect) {
+                player.correct++;
+                if (player.stats[catKey]) player.stats[catKey].correct += 1;
+                player.combo += 1;
+                if (player.combo > player.maxCombo) player.maxCombo = player.combo;
+
+                const special = SPECIAL_CELLS[player.pos];
+                let basePoints = (special && special.type === 'boost') ? 200 : 100;
+                let multiplierText = '';
+
+                if (player.combo >= 5) {
+                    basePoints = Math.round(basePoints * 2);
+                    multiplierText = `（🔥 ${player.combo}連對 2x 雙倍得分！）`;
+                } else if (player.combo >= 2) {
+                    basePoints = Math.round(basePoints * 1.5);
+                    multiplierText = `（🔥 ${player.combo}連對 1.5x！）`;
+                }
+
+                let tribeBonus = 0;
+                if (player.tribe) {
+                    if (player.tribe.id === 'sikh') tribeBonus = 15;
+                    else if (player.tribe.id === 'indo_aryan' && (player.combo >= 2 || catKey === 'z2')) tribeBonus = 20;
+                    else if (player.tribe.id === 'sherpa' && (catKey === 'z1' || catKey === 'z4')) tribeBonus = 25;
+                    else if (player.tribe.id === 'bengali' && catKey === 'news') tribeBonus = 30;
+                    else if (player.tribe.id === 'sinhalese' && (catKey === 'z2' || catKey === 'z3')) tribeBonus = 20;
+                }
+                if (tribeBonus > 0) {
+                    basePoints += tribeBonus;
+                    multiplierText += ` +${tribeBonus}(${player.tribe.name})`;
+                }
+
+                if (activeQuestion.isReview) {
+                    basePoints = 150;
+                    player.pos = Math.min(100, player.pos + 1);
+                    player.score += basePoints;
+                    player.wrongNotes = player.wrongNotes.filter(item => item.q !== activeQuestion.q);
+                    feedbackBox.className = 'rounded-2xl p-4 border-2 border-teal-400 bg-teal-50 space-y-3';
+                    feedbackIcon.textContent = '🔁';
+                    feedbackTitle.textContent = `溫故知新！錯題複習成功，獲得 +${basePoints} 分並前進 1 格！`;
+                    addLog(`🔁 <strong>${player.name}</strong> 錯題複習成功，獲得 +${basePoints} 分並前進 1 格（→第 ${player.pos} 格）！`, 'good');
+                } else {
+                    player.score += basePoints;
+                    feedbackBox.className = 'rounded-2xl p-4 border-2 border-emerald-300 bg-emerald-50 space-y-3';
+                    feedbackIcon.textContent = player.combo >= 3 ? '🔥' : '🎉';
+
+                    if (special && special.type === 'boost') {
+                        const boostSteps = special.boost || 2;
+                        player.pos = Math.min(100, player.pos + boostSteps);
+                        feedbackTitle.textContent = `答對了！獲得 +${basePoints} 分${multiplierText}，觸發加速格額外前進 ${boostSteps} 格！`;
+                        addLog(`✅ <strong>${player.name}</strong> 答對問題，獲得 +${basePoints} 分${multiplierText}並額外加速前進 ${boostSteps} 格！`, 'good');
+                    } else {
+                        feedbackTitle.textContent = `答對了！獲得 +${basePoints} 分${multiplierText}，穩穩守住第 ${player.pos} 格！`;
+                        addLog(`✅ <strong>${player.name}</strong> 答對問題（第 ${player.pos} 格），獲得 +${basePoints} 分${multiplierText}！`, 'good');
+                    }
+                }
+
+                if (player.combo === 3 && player.items.length < 3) {
+                    const got = grantRandomItem(player, '🔥 3連對獎勵');
+                    if (got) {
+                        feedbackTitle.textContent += ` 🏆 達成 3 連對【南亞通！】送【${ITEM_TYPES[got].name}】！`;
+                    }
+                } else if (Math.random() < 0.35 && player.items.length < 3) {
+                    const got = grantRandomItem(player, '答對獎勵');
+                    if (got) {
+                        feedbackTitle.textContent += ` 🎁 額外獲得【${ITEM_TYPES[got].name}】！`;
+                    }
+                }
+
+                checkBadgesAndMission(player);
+                renderTokens();
+                renderPlayersPanel();
+                renderTurnMissionBar();
+                if (player.isAI) {
+                    scheduleAi(() => finishTurn(), 1450);
+                } else {
+                    continueBtn.classList.remove('hidden');
+                }
+            } else {
+                player.wrong++;
+                player.combo = 0;
+                player.wasSetBack = true;
+
+                if (!player.wrongNotes.some(item => item.q === activeQuestion.q)) {
+                    player.wrongNotes.push({
+                        q: activeQuestion.q,
+                        opts: activeQuestion.opts,
+                        ans: activeQuestion.ans,
+                        exp: activeQuestion.exp,
+                        zone: activeQuestion.zone,
+                        cat: activeQuestion.cat
+                    });
+                }
+
+                feedbackBox.className = 'rounded-2xl p-4 border-2 border-rose-300 bg-rose-50 space-y-3';
+                feedbackIcon.textContent = '💥';
+                feedbackTitle.textContent = '答錯了！已收入個人錯題本（未來有機會重考拿分！）';
+                penaltyBox.classList.remove('hidden');
+
+                const spinner = document.getElementById('penalty-spinner');
+                const penaltyText = document.getElementById('penalty-text');
+                const hazardReasons = [
+                    '遭遇西南季風延遲造成乾旱',
+                    '陷入冬季嚴重空汙霧霾',
+                    '遭遇孟加拉灣熱帶氣旋',
+                    '面臨印巴邊界突發緊張',
+                    '遭遇斯里蘭卡外匯債務風暴'
+                ];
+                const reason = hazardReasons[Math.floor(Math.random() * hazardReasons.length)];
+
+                let ticks = 0;
+                const spin = setInterval(() => {
+                    const temp = Math.floor(Math.random() * 5) + 1;
+                    spinner.textContent = `-${temp}`;
+                    ticks++;
+                    if (ticks >= (gameSpeed === 2 ? 7 : 12)) {
+                        clearInterval(spin);
+                        const retreatSteps = Math.floor(Math.random() * 5) + 1;
+                        spinner.textContent = `-${retreatSteps}`;
+                        const oldPos = player.pos;
+                        player.pos = Math.max(1, player.pos - retreatSteps);
+                        penaltyText.textContent = `${reason}！隨機倒退 ${retreatSteps} 格（第 ${oldPos} 格 → 第 ${player.pos} 格）`;
+                        addLog(`❌ <strong>${player.name}</strong> 答錯問題，${reason}，後退 ${retreatSteps} 格（${oldPos}→${player.pos}）。`, 'bad');
+                        renderTokens();
+                        renderPlayersPanel();
+                        if (player.isAI) {
+                            scheduleAi(() => finishTurn(), 1550);
+                        } else {
+                            continueBtn.classList.remove('hidden');
+                        }
+                    }
+                }, delayMs(75));
+            }
+        }
+
+        function finishTurn() {
+            document.getElementById('quiz-modal').classList.add('hidden');
+            document.getElementById('quiz-modal').classList.remove('flex');
+            isAnswering = false;
+
+            const currentPlayer = players[currentPlayerIdx];
+            if (currentPlayer.pos >= 100) {
+                triggerVictory(currentPlayer);
+                return;
+            }
+
+            currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+            beginCurrentTurn();
+        }
+
+        function triggerVictory(winner) {
+            clearAiTimers();
+            addLog(`🏆 <strong>${winner.name}</strong> 率先抵達第 100 格，贏得南亞地理大挑戰！`, 'good');
+            const sorted = [...players].sort((a, b) => b.pos - a.pos || b.score - a.score);
+            document.getElementById('winner-name').textContent = `恭喜「${winner.name}」獲得勝利！`;
+            document.getElementById('final-standings').innerHTML = sorted.map((p, i) => `
+                <div class="flex flex-wrap items-center justify-between gap-1 text-sm font-bold border-b border-slate-200/60 last:border-b-0 pb-1.5 last:pb-0">
+                    <span class="flex items-center gap-1.5">
+                        <span>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`} ${p.name}</span>
+                        <span class="text-xs">${p.badges.map(bId => BADGES[bId].icon).join('')}</span>
+                        ${p.missionDone ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">🎯任務達成</span>' : ''}
+                    </span>
+                    <span class="text-slate-600 text-xs">第 ${p.pos} 格｜${p.score} 分（對${p.correct}/錯${p.wrong}）</span>
+                </div>
+            `).join('');
+
+            const select = document.getElementById('diagnosis-player-select');
+            select.innerHTML = sorted.map(p => `<option value="${p.id}">${p.name} 的學習診斷</option>`).join('');
+            renderDiagnosisReport(sorted[0].id);
+
+            const vModal = document.getElementById('victory-modal');
+            vModal.classList.remove('hidden');
+            vModal.classList.add('flex');
+        }
+
+        function renderDiagnosisReport(playerId) {
+            const p = players.find(x => String(x.id) === String(playerId));
+            if (!p) return;
+
+            const barsContainer = document.getElementById('diagnosis-bars');
+            const summaryContainer = document.getElementById('diagnosis-summary');
+            const catKeys = ['z1', 'z2', 'z3', 'z4', 'news'];
+
+            let bestCat = null;
+            let bestRate = -1;
+            let weakCat = null;
+            let weakRate = 101;
+
+            barsContainer.innerHTML = catKeys.map(k => {
+                const st = p.stats[k];
+                const rate = st.total > 0 ? Math.round((st.correct / st.total) * 100) : null;
+                if (rate !== null) {
+                    if (rate > bestRate) { bestRate = rate; bestCat = k; }
+                    if (rate < weakRate) { weakRate = rate; weakCat = k; }
+                }
+                const barColor = rate === null ? 'bg-slate-300' : (rate >= 80 ? 'bg-emerald-500' : rate >= 50 ? 'bg-amber-500' : 'bg-rose-500');
+                return `
+                <div>
+                    <div class="flex justify-between text-[11px] font-bold text-slate-700 mb-0.5">
+                        <span>${CAT_LABELS[k]}</span>
+                        <span>${rate === null ? '未作答' : `${st.correct}/${st.total} (${rate}%)`}</span>
+                    </div>
+                    <div class="w-full bg-white rounded-full h-2 border border-sky-200 overflow-hidden">
+                        <div class="${barColor} h-2 rounded-full transition-all" style="width: ${rate === null ? 0 : rate}%"></div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            summaryContainer.innerHTML = `
+                <span class="text-emerald-700">🌟 最強領域：${bestCat ? `${CAT_LABELS[bestCat]} (${bestRate}%)` : '尚無資料'}</span>
+                <span class="text-rose-700">💡 建議複習：${weakCat ? `${CAT_LABELS[weakCat]} (${weakRate}%)` : '表現完美'}</span>
+            `;
+        }
+
+        function exportWrongNotes() {
+            const select = document.getElementById('diagnosis-player-select');
+            const p = players.find(x => String(x.id) === String(select.value));
+            if (!p) return;
+
+            if (p.wrongNotes.length === 0) {
+                const statusEl = document.getElementById('diagnosis-summary');
+                statusEl.innerHTML += `<div class="w-full text-center text-emerald-700 pt-1">太強了！「${p.name}」目前沒有任何錯題筆記！</div>`;
+                return;
+            }
+
+            let content = `《南亞地理大挑戰》錯題複習筆記\n玩家：${p.name}\n總分：${p.score} 分（答對 ${p.correct} / 答錯 ${p.wrong}）\n`;
+            content += `====================================\n\n`;
+            p.wrongNotes.forEach((item, idx) => {
+                content += `【錯題 ${idx + 1}】(${item.zone})\n`;
+                content += `題目：${item.q}\n`;
+                content += `正確答案：${item.opts[item.ans]}\n`;
+                content += `解析：${item.exp}\n\n`;
+            });
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `南亞地理錯題筆記_${p.name}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
